@@ -121,7 +121,7 @@ fn setup_scene(
     commands.spawn((
         DirectionalLight {
             illuminance: 4_000.0,
-            shadows_enabled: true,
+            shadow_maps_enabled: true,
             ..default()
         },
         Transform::from_xyz(-6.0, 9.0, 7.0).looking_at(Vec3::ZERO, Vec3::Y),
@@ -163,7 +163,9 @@ fn setup_scene(
             ..default()
         }),
     ];
-    commands.insert_resource(Palette { dna_bases });
+    commands.insert_resource(Palette {
+        dna_bases: dna_bases.clone(),
+    });
 
     for index in 0..MAX_BACTERIA {
         commands.spawn((
@@ -284,23 +286,29 @@ fn control_panel(mut contexts: EguiContexts, mut session: ResMut<Session>) -> Re
     let context = contexts.ctx_mut()?.clone();
     context.set_visuals(egui::Visuals::dark());
 
-    egui::TopBottomPanel::top("top_bar").show(&context, |ui| {
-        ui.horizontal(|ui| {
-            ui.label(
-                egui::RichText::new("AD ATOMOS")
-                    .strong()
-                    .size(19.0)
-                    .color(egui::Color32::from_rgb(124, 211, 190)),
-            );
-            ui.separator();
-            ui.label("MICRO-WORLD WORKBENCH");
-            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+    egui::Window::new("Ad Atomos")
+        .anchor(egui::Align2::LEFT_TOP, egui::vec2(12.0, 10.0))
+        .title_bar(false)
+        .resizable(false)
+        .show(&context, |ui| {
+            ui.horizontal(|ui| {
+                ui.label(
+                    egui::RichText::new("AD ATOMOS")
+                        .strong()
+                        .size(19.0)
+                        .color(egui::Color32::from_rgb(124, 211, 190)),
+                );
+                ui.separator();
+                ui.label("MICRO-WORLD WORKBENCH");
                 ui.label("Drag: orbit  ·  Right-drag: pan  ·  Scroll: zoom");
             });
         });
-    });
 
-    egui::SidePanel::left("controls").resizable(false).default_width(310.0).show(&context, |ui| {
+    egui::Window::new("Simulation workbench")
+        .default_pos(egui::pos2(12.0, 58.0))
+        .default_width(310.0)
+        .resizable(false)
+        .show(&context, |ui| {
         ui.heading("Scale");
         ui.horizontal(|ui| {
             for scale in Scale::ALL {
@@ -509,7 +517,7 @@ fn sync_scene(
                 session.simulation.dna.sequence.as_bytes().get(base.index),
             ) {
                 transform.translation = to_render(position * DNA_DISPLAY_SCALE);
-                if let Some(material) = material {
+                if let Some(mut material) = material {
                     let letter = if base.strand == 1 {
                         complement_base(*letter)
                     } else {
