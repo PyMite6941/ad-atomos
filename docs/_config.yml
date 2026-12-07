@@ -1,0 +1,10 @@
+title: Ad Atomos
+description: A scientific 3D workbench for exploring microscopic simulation models.
+theme: minima
+markdown: kramdown
+header_pages:
+  - getting-started.md
+  - controls.md
+  - models.md
+  - development.md
+show_excerpts: true

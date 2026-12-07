@@ -1,0 +1,24 @@
+[package]
+name = "ad-atomos"
+version = "0.1.0"
+edition = "2024"
+description = "A multiscale microscopic simulation workbench"
+
+[lib]
+name = "ad_atomos"
+path = "src/lib.rs"
+
+[[bin]]
+name = "ad-atomos"
+path = "src/main.rs"
+
+[dependencies]
+bevy = "0.20"
+bevy_egui = "0.43"
+bevy_panorbit_camera = "0.36"
+
+[profile.dev]
+opt-level = 1
+
+[profile.dev.package."*"]
+opt-level = 3
