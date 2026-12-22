@@ -8,6 +8,12 @@ AppId={{6E0B8F52-3C0D-4B7B-9E55-7A41D2C9F0A6}
 AppName=Ad Atomos
 AppVersion={#AppVersion}
 AppPublisher=PyMite6941
+AppPublisherURL=https://ad-atomos.vercel.app
+AppSupportURL=https://ad-atomos.vercel.app
+AppCopyright=Copyright (C) 2026 PyMite6941
+VersionInfoVersion={#AppVersion}
+VersionInfoProductName=Ad Atomos
+AppVerName=Ad Atomos {#AppVersion}
 DefaultDirName={localappdata}\Programs\Ad Atomos
 DefaultGroupName=Ad Atomos
 SetupIconFile=ad-atomos.ico
@@ -29,7 +35,7 @@ Source: "..\..\dist\Ad-Atomos\*"; DestDir: "{app}"; Flags: ignoreversion recurse
 
 [Icons]
 ; The Start menu shortcut is what you right-click to "Pin to taskbar" / "Pin to Start".
-Name: "{autoprograms}\Ad Atomos"; Filename: "{app}\ad-atomos.exe"; WorkingDir: "{app}"; Comment: "Microscopic simulation workbench"
+Name: "{autoprograms}\Ad Atomos"; Filename: "{app}\ad-atomos.exe"; WorkingDir: "{app}"; Comment: "Seven microscopic worlds to set up and watch"
 Name: "{autodesktop}\Ad Atomos"; Filename: "{app}\ad-atomos.exe"; WorkingDir: "{app}"; Tasks: desktopicon
 
 [Run]

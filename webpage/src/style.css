@@ -115,3 +115,17 @@ kbd { border: 1px solid var(--line); padding: 0 4px; }
 .tour-card .row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
 .tour-card button.primary { border-color: var(--accent); color: var(--accent); }
 [hidden] { display: none !important; }
+
+/* Plain text pages (privacy policy) */
+main.page {
+  /* The body never scrolls (the simulation fills it), so this page scrolls itself. */
+  position: fixed;
+  inset: 0;
+  overflow-y: auto;
+  padding: 32px max(20px, calc((100% - 720px) / 2)) 48px;
+  font-size: 15px;
+  line-height: 1.6;
+}
+main.page h1 { color: var(--accent); }
+main.page a { color: var(--accent); }
+main.page li { margin-bottom: 10px; }

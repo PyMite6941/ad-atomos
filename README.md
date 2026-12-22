@@ -1,5 +1,7 @@
 # Ad Atomos
 
+![Ad Atomos](assets/logo/ad-atomos-banner-1280x640.png)
+
 Ad Atomos ("to the atoms") is a microscopic simulation workbench written in Rust:
 the inward-looking twin of [Ad Astra](https://github.com/PyMite6941/ad-astra). You can:
 
@@ -26,8 +28,10 @@ These are separate, simplified teaching models. They are not for research or med
 ## Install
 
 Works on Windows, macOS and Linux, and can be pinned to the taskbar or Dock like any
-other app. No downloads are published yet, so build it from source. On Windows use Git
-Bash; on macOS and Linux use any terminal.
+other app. Each release (a `v*` tag) builds a Windows installer, a Microsoft Store
+package, a macOS disk image and a Linux archive; see
+[Publishing on Windows](docs/publishing-windows.md). To build from source instead, use
+Git Bash on Windows, or any terminal on macOS and Linux.
 
 ```
 ./install.sh      # checks Rust, builds, and adds Ad Atomos to your app menu

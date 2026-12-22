@@ -17,6 +17,9 @@ jobs:
       - run: cargo build --release --locked
       - name: Package
         shell: pwsh
+        env:
+          MSIX_IDENTITY_NAME: ${{ vars.MSIX_IDENTITY_NAME }}
+          MSIX_PUBLISHER: ${{ vars.MSIX_PUBLISHER }}
         run: |
           New-Item -ItemType Directory -Force dist\Ad-Atomos | Out-Null
           Copy-Item target\release\ad-atomos.exe, README.md dist\Ad-Atomos\
@@ -25,12 +28,18 @@ jobs:
           $env:APP_VERSION = $env:GITHUB_REF_NAME.TrimStart('v')
           & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" packaging\windows\Ad-Atomos.iss
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          # Microsoft Store package (unsigned: the Store signs it). Set the repository
+          # variables MSIX_IDENTITY_NAME and MSIX_PUBLISHER to Partner Center's values.
+          $id = if ($env:MSIX_IDENTITY_NAME) { $env:MSIX_IDENTITY_NAME } else { "PyMite6941.AdAtomos" }
+          $pub = if ($env:MSIX_PUBLISHER) { $env:MSIX_PUBLISHER } else { "CN=PyMite6941" }
+          ./packaging/windows/make-msix.ps1 -NoBuild -Version $env:APP_VERSION -IdentityName $id -Publisher $pub
       - uses: actions/upload-artifact@v4
         with:
           name: windows
           path: |
             dist/Ad-Atomos-Setup.exe
             dist/Ad-Atomos-windows-x64.zip
+            dist/Ad-Atomos-*-x64.msix
           if-no-files-found: error
 
   macos:
