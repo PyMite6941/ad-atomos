@@ -67,3 +67,9 @@ assets/       app icon
 packaging/    Windows installer, macOS app, Linux menu entry
 docs/         documentation, also published with GitHub Pages
 ```
+
+## License
+
+Source-available, not open source: see [LICENSE](LICENSE). Anyone may use the
+official app and read the code to learn from it, but copying the code or publishing
+other versions of Ad Atomos is not allowed without permission.

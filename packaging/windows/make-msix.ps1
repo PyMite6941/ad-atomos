@@ -56,7 +56,7 @@ $stage = Join-Path $root "dist\msix"
 Remove-Item -Recurse -Force $stage -ErrorAction SilentlyContinue
 New-Item -ItemType Directory -Force "$stage\Assets" | Out-Null
 Copy-Item $exe $stage
-Copy-Item README.md $stage
+Copy-Item README.md, LICENSE $stage
 Copy-Item packaging\windows\msix\Assets\* "$stage\Assets"
 (Get-Content packaging\windows\msix\AppxManifest.xml -Raw).
     Replace("{IDENTITY_NAME}", $IdentityName).

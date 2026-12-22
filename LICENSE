@@ -1,0 +1,72 @@
+Ad Atomos Source-Available License
+
+Copyright (c) 2026 PyMite6941. All rights reserved.
+
+Ad Atomos (the "Software") means the source code, documentation, models, images,
+logos and other files in this repository, and any program built from them.
+
+The source code is published so that people can read it and learn from it. It is
+not open source. Only the official version of Ad Atomos may be used and shared.
+
+1. What you may do
+
+   a. Use the official app. Anyone may download, install and use, free of charge,
+      the official versions of Ad Atomos published by PyMite6941: the Microsoft
+      Store app, the releases in the official repository
+      (github.com/PyMite6941/ad-atomos) and the official website
+      (ad-atomos.vercel.app).
+
+   b. Read and learn. Anyone may view and study the source code and documentation,
+      and be inspired by the ideas, techniques and science in them. Ideas,
+      scientific models and facts are not owned by anyone; you may write your own
+      work based on what you learned, in your own words and code.
+
+   c. Build the official source for yourself. You may build and run the unmodified
+      source code from the official repository on your own devices, for your own
+      personal, non-commercial use.
+
+   d. Platform features. Viewing and forking this repository on GitHub, as GitHub's
+      Terms of Service allow, is permitted, provided any fork is used only as this
+      license allows.
+
+2. What you may not do
+
+   Unless PyMite6941 gives you written permission, you may not:
+
+   a. copy, reuse or adapt any part of the source code, or any other part of the
+      Software, in another project, product or service;
+   b. publish, distribute, share, sell, rent or sublicense the Software or any copy
+      of it, whether modified or not, including your own builds, ports, mirrors and
+      app-store listings;
+   c. publish or distribute modified versions of the Software, or anything derived
+      from it;
+   d. offer the Software, or anything derived from it, as a hosted service or web
+      page;
+   e. use the name "Ad Atomos", its logo or icons for anything other than referring
+      to the official version; or
+   f. remove or change this license or any copyright notice.
+
+3. Contributions
+
+   If you send a contribution (such as a pull request, issue text or patch), you
+   agree that PyMite6941 may use, change and publish it as part of Ad Atomos under
+   any license, and you confirm you have the right to give that permission.
+
+4. Other people's software
+
+   Ad Atomos uses third-party libraries (such as Bevy, egui, three.js and Next.js).
+   They remain under their own licenses, which this license does not change.
+
+5. No warranty
+
+   The Software is provided "as is", without warranty of any kind, express or
+   implied, including fitness for a particular purpose. Its simulations are
+   simplified teaching models, not for research, medical or safety decisions. In no
+   event shall PyMite6941 be liable for any claim, damages or other liability arising
+   from the Software or its use.
+
+6. Ending your permission
+
+   If you break this license, your permissions under it end automatically.
+
+For any use not allowed here, contact pymite6941@gmail.com.

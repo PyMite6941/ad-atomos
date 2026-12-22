@@ -3,6 +3,7 @@
   "private": true,
   "version": "0.1.0",
   "description": "Ad Atomos in the browser: seven microscopic worlds, built with Next.js.",
+  "license": "SEE LICENSE IN ../LICENSE",
   "type": "module",
   "scripts": {
     "dev": "next dev",

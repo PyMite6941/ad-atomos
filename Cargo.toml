@@ -6,6 +6,9 @@ rust-version = "1.89"
 description = "Seven microscopic worlds to set up and watch: microbes, DNA, atoms, reactions, neurons, enzymes and nerve fibres"
 authors = ["PyMite6941"]
 homepage = "https://ad-atomos.vercel.app"
+license-file = "LICENSE"
+# Source-available, not open source: never published to crates.io.
+publish = false
 
 # Two targets in one package:
 #   src/lib.rs  -> the `ad_atomos` library: ALL model equations, plain Rust,

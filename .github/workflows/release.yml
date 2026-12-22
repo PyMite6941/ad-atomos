@@ -22,7 +22,7 @@ jobs:
           MSIX_PUBLISHER: ${{ vars.MSIX_PUBLISHER }}
         run: |
           New-Item -ItemType Directory -Force dist\Ad-Atomos | Out-Null
-          Copy-Item target\release\ad-atomos.exe, README.md dist\Ad-Atomos\
+          Copy-Item target\release\ad-atomos.exe, README.md, LICENSE dist\Ad-Atomos\
           Compress-Archive -Path dist\Ad-Atomos\* -DestinationPath dist\Ad-Atomos-windows-x64.zip
           choco install innosetup --yes --no-progress
           $env:APP_VERSION = $env:GITHUB_REF_NAME.TrimStart('v')
@@ -78,7 +78,7 @@ jobs:
       - name: Package
         run: |
           mkdir -p dist/ad-atomos
-          cp target/release/ad-atomos README.md packaging/linux/install.sh packaging/linux/ad-atomos.desktop dist/ad-atomos/
+          cp target/release/ad-atomos README.md LICENSE packaging/linux/install.sh packaging/linux/ad-atomos.desktop dist/ad-atomos/
           cp assets/icon/ad-atomos-256.png dist/ad-atomos/ad-atomos.png
           chmod 755 dist/ad-atomos/install.sh
           tar -C dist -czf dist/Ad-Atomos-linux-x64.tar.gz ad-atomos

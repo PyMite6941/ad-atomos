@@ -20,6 +20,7 @@ SetupIconFile=ad-atomos.ico
 UninstallDisplayIcon={app}\ad-atomos.exe
 OutputDir=..\..\dist
 OutputBaseFilename=Ad-Atomos-Setup
+LicenseFile=..\..\LICENSE
 PrivilegesRequired=lowest
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible

@@ -13,7 +13,7 @@ rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$PROGRAM" "$APP/Contents/MacOS/ad-atomos"
 chmod 755 "$APP/Contents/MacOS/ad-atomos"
-cp "$HERE/ad-atomos.icns" "$APP/Contents/Resources/"
+cp "$HERE/ad-atomos.icns" "$HERE/../../LICENSE" "$APP/Contents/Resources/"
 sed "s/@VERSION@/$VERSION/" "$HERE/Info.plist" >"$APP/Contents/Info.plist"
 # Ad-hoc signature: required to run at all on Apple silicon.
 codesign --force --sign - "$APP"
