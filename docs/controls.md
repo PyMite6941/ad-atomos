@@ -4,41 +4,38 @@ title: Controls
 permalink: /controls/
 ---
 
-## Scene navigation
+Every key can be changed in **Settings** (`F10`).
 
-- **Left-drag:** orbit the camera
-- **Right-drag:** pan the camera
-- **Mouse wheel:** zoom
-- **Home:** reset the camera
+## Mouse
 
-## Simulation
+| | |
+|---|---|
+| Left-drag | orbit |
+| Right-drag | pan |
+| Scroll | zoom |
+| Left-click (build mode) | select an object, or drag its arrows |
 
-- **1 / 2 / 3:** switch between bacteria, DNA, and atoms
-- **Space:** pause or resume the active model
-- **Period / comma:** increase or decrease time warp
-- Use the **Speed** slider or **Set speed** field for a value from `0.1×` to
-  `100×`.
-- Enter a duration in seconds in **Advance (s)** and press **Run** to advance
-  the active model directly. Scientific notation is accepted. For atoms, try
-  `1e-12` seconds (one picosecond).
-- **Reset model** resets the active model, not the camera.
+Hold `Shift` for fine movement or `Alt` for fast.
 
-## Model inputs
+## Keys
 
-### Bacteria
+| Key | Does |
+|---|---|
+| `1` … `7` | microbes, DNA, atoms, reactions, neurons, enzymes, axon |
+| `Space` | pause or run |
+| `,` `.` | slower, faster |
+| `R` | restart this world |
+| `F` / `Home` | focus on the selection / reset the camera |
+| `W` `A` `S` `D` `Q` `E` | pan |
+| Arrows | orbit |
+| `=` `-` | zoom |
+| `B` | build mode |
+| `T` `Y` | move tool, resize tool |
+| `Delete`, `Ctrl+D` | delete, duplicate |
+| `Ctrl+Z`, `Ctrl+Y` | undo, redo |
+| `O` `L` `X` | show or hide trails, labels, box |
+| `F1` `F10` | help, settings |
 
-Set the population to an integer from 1 to 64. New agents are seeded
-deterministically. The model uses a reflecting simulation box and a simple
-soft-contact rule.
+On a Mac, `Cmd` works in place of `Ctrl`.
 
-### DNA
-
-Edit the sequence with letters `A`, `T`, `G`, and `C` (1–64 bases), then choose
-**Apply sequence**. The sequence colors the idealized helix; it does not change
-the structural parameters or run a folding model.
-
-### Atoms
-
-The live simulation uses 2 femtosecond integration steps. Its speed control
-changes how many steps are requested per wall-clock second; any work that
-exceeds a frame budget remains queued rather than being skipped.
+**Run for** in the top bar runs an exact amount of simulated time, even while paused.

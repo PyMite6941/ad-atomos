@@ -1,0 +1,20 @@
+{
+  "name": "ad-atomos-web",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Ad Atomos in the browser: seven microscopic worlds, built with Next.js.",
+  "type": "module",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build --webpack",
+    "preview": "node scripts/serve.mjs",
+    "wasm": "node scripts/build-wasm.mjs",
+    "test": "node scripts/smoke-test.mjs"
+  },
+  "dependencies": {
+    "next": "^16.5.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "three": "^0.170.0"
+  }
+}

@@ -4,41 +4,34 @@ title: Getting started
 permalink: /getting-started/
 ---
 
-## Requirements
+## Install
 
-- Rust stable and Cargo
-- A graphics driver that supports Bevy's 3D renderer
+You need a graphics driver that supports Vulkan, DirectX 12 or Metal (any computer from
+the last several years). From the project folder:
 
-## Build and launch
-
-From the repository root:
-
-```powershell
-cargo run
+```
+./install.sh
 ```
 
-The app opens on the bacterial simulation. Select another scale with the
-buttons or press `1`, `2`, or `3`.
+It checks for Rust and anything else it needs, tells you what is missing, builds the
+app and adds it to your app menu. On Windows, run it in Git Bash.
 
-## Run the tests
+## Pin it
 
-```powershell
-cargo test
-```
+- **Windows:** open Start, type *Ad Atomos*, right-click it, choose **Pin to taskbar**.
+- **macOS:** open *Ad Atomos* from the Applications folder in your home folder,
+  right-click its Dock icon, choose **Options → Keep in Dock**.
+- **Linux:** find *Ad Atomos* in your app menu, right-click it, choose **Pin to Dash**,
+  **Add to favourites** or similar.
 
-The model tests cover reproducible bacterial motion and bounds, DNA geometry
-and sequence validation, argon force behavior and energy drift, pause behavior,
-and bounded manual stepping.
+## First steps
 
-## Project layout
+1. The app opens on a drop of pond water. Cells swim, and flash yellow when they tumble
+   to a new direction.
+2. In the **Environment** window, choose **Presets → Microbes: Chemotaxis choice** and
+   set the speed to 10×. Cells drift away from the red repellent toward the green food.
+3. Press `2` for DNA and drag **Temperature** above the "Melts near" value.
+4. Press `3` for atoms, raise the temperature and watch the cluster boil apart.
 
-```text
-src/
-  lib.rs       simulation library entry point
-  sim/         SI-unit models and model tests
-  app.rs       Bevy rendering, camera, inputs, and workbench UI
-docs/          GitHub Pages documentation source
-```
-
-See [Development]({{ '/development/' | relative_url }}) for the architecture boundary and model
-change checklist.
+A guided tour opens the first time you start the app (and the web page); reopen it
+any time with the **Tutorial** button in the top bar. Press `F1` for help.

@@ -4,40 +4,59 @@ title: Development
 permalink: /development/
 ---
 
-## Simulation/rendering boundary
+## Code layout
 
-Keep physical rules in `src/sim/`. It uses plain Rust data types, `f64`, and SI
-units without Bevy dependencies. Keep `src/app.rs` responsible for drawing,
-display-scale conversion, input validation, and UI controls; it should not
-reimplement model equations.
-
-When adding a model or parameter:
-
-1. State its units and source or label it as an assumption.
-2. Add focused tests for physical behavior, numerical limits, or validation.
-3. Keep display transforms outside the model.
-4. Update the [model notes]({{ '/models/' | relative_url }}) with assumptions and limits.
-5. Update [controls]({{ '/controls/' | relative_url }}) if the user-facing behavior changes.
-
-## Validation
-
-```powershell
-cargo fmt --check
-cargo test
-cargo check --all-targets
+```
+src/sim/            no graphics; SI units; f64
+  environment.rs    everything the user can set up; saving and loading
+  presets.rs        ready-made environments
+  microbes.rs  dna.rs  atoms.rs   the models
+  world.rs          owns the models and their clocks
+src/app/            Bevy + egui; never computes physics
+  micro.rs          draws the scene
+  retro.rs          low-poly meshes and tiny textures
+  builder.rs        selecting and dragging objects
+  ui.rs             all windows
+  settings.rs       key bindings and camera
+  icon.rs  shot.rs  window icon; screenshot mode
 ```
 
-`cargo test` is the primary check for the plain simulation library. `cargo
-check` also verifies the Bevy app and all declared targets.
+UI code edits `Editor::env`. Once a frame, `step_simulation` passes a changed
+environment to `World::apply`, which updates the running models.
 
-## GitHub Pages
+When adding a setting: add it to `environment.rs` with a default and a range in
+`sanitize`, use it in the model, test it, add a control in `ui.rs`, and document it in
+`environments.md` and `models.md`.
 
-The website source is this `docs/` directory. The repository's Pages workflow
-builds `docs/` with Jekyll and deploys it after pushes to `main` or `master`.
-It derives the project-site base path from the repository name, so the theme's
-navigation works both on a project site and a `*.github.io` site. In repository
-settings, enable **Pages → Build and deployment → GitHub Actions**. The public
-site URL is assigned by GitHub after the first successful deployment.
+## Checks
 
-The site uses the standard `minima` Jekyll theme; navigation is configured in
-[`_config.yml`](_config.yml).
+```
+cargo fmt --check
+cargo clippy --all-targets -- -D warnings
+cargo test
+```
+
+CI runs these on Windows, macOS and Linux. To check the visuals:
+
+```
+./run.sh --screenshot shot.png --view dna
+./run.sh --screenshot shot.png --preset "Xenon crystal" --warp 10 --frames 300
+```
+
+A Bevy `target/` folder is several GB. If the project is in a synced folder such as
+OneDrive, make a local `.cargo/config.toml` (ignored by git) that sets
+`build.target-dir` to somewhere outside it.
+
+## Releases
+
+Set the version in `Cargo.toml`, then push a matching tag such as `v0.1.0`.
+`release.yml` builds a Windows installer and ZIP, a macOS disk image (Apple silicon and
+Intel) and a Linux archive, and publishes them. They are not code-signed, so Windows and
+macOS warn the first time they are opened.
+
+`scripts/make_icon.py` redraws the icon.
+
+## Documentation site
+
+`pages.yml` publishes `docs/` when it changes on the main branch. In the repository
+settings, set **Pages → Source** to **GitHub Actions** first.

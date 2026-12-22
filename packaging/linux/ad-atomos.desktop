@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Ad Atomos
+Comment=Microscopic simulation workbench
+Exec=ad-atomos
+Icon=ad-atomos
+Terminal=false
+Categories=Education;Science;
+Keywords=microbe;DNA;atom;simulation;
+StartupWMClass=ad-atomos

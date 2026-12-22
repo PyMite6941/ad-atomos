@@ -1,1 +1,6 @@
+# Cargo build output
 /target/
+# Local build settings (target folder outside OneDrive, parallel jobs)
+/.cargo/
+# Release packages
+/dist/

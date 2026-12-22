@@ -1,30 +1,65 @@
 # Ad Atomos
 
-Ad Atomos is a Rust 3D workbench for exploring microscopic models. Its first
-prototype includes an E. coli-like run-and-tumble population, an editable
-idealized B-DNA helix, and a small argon cluster using a Lennard–Jones pair
-potential. These are separate models at separate scales, not a unified
-simulation of biology, chemistry, and materials.
+Ad Atomos ("to the atoms") is a microscopic simulation workbench written in Rust:
+the inward-looking twin of [Ad Astra](https://github.com/PyMite6941/ad-astra). You can:
 
-## Run
+- set up an environment: the liquid, the temperature, the box, what lives in it
+- build in it by placing and dragging objects
+- watch it run, and save it to share
 
-```powershell
-cargo run
+The look is low-poly and flat-shaded, like the N64 era.
+
+## Worlds
+
+| World | What it simulates |
+|---|---|
+| **Microbes** | E. coli-like cells that swim, sense sugar and repellent diffusing through the liquid, eat, grow, divide and die of heat |
+| **DNA** | an A, B or Z helix of your own sequence that comes apart when heated past its melting point |
+| **Atoms** | up to 128 neon, argon, krypton or xenon atoms, with a thermostat, boxes and pinned atoms |
+| **Neurons** | spiking cells from the cortex, thalamus and brainstem wired into a network, plus the Hodgkin–Huxley squid axon |
+| **Axon** | impulses travelling along nerve fibres: the squid giant axon (Hodgkin–Huxley), a slow pain fibre, and myelinated fibres where the impulse jumps from node to node |
+| **Enzymes** | acetylcholinesterase, carbonic anhydrase, fumarase and β-lactamase working molecule by molecule; Michaelis–Menten kinetics emerges, and a competitive inhibitor slows it |
+| **Reactions** | gas molecules reacting one event at a time (H₂ + I₂, N₂O₄ ⇌ 2 NO₂, NO + O₃) and settling at the equilibrium thermodynamics predicts |
+
+These are separate, simplified teaching models. They are not for research or medical decisions.
+
+## Install
+
+Works on Windows, macOS and Linux, and can be pinned to the taskbar or Dock like any
+other app. No downloads are published yet, so build it from source. On Windows use Git
+Bash; on macOS and Linux use any terminal.
+
+```
+./install.sh      # checks Rust, builds, and adds Ad Atomos to your app menu
+./run.sh          # run from source without installing
+./update.sh       # pull the latest version, rebuild and reinstall
 ```
 
-Use the scale buttons or `1` / `2` / `3` to change views. Drag to orbit, right
-drag to pan, and scroll to zoom. Space pauses or resumes; period/comma changes
-the time warp. The timeline accepts a duration in seconds (scientific notation
-is supported), for example `1e-12` for the argon model.
+The first build takes a long time (it compiles the whole Bevy engine). See
+[Getting started](docs/getting-started.md) for how to pin it.
 
-Run the model tests with:
+## In the browser
 
-```powershell
-cargo test
+The same simulation, compiled to WebAssembly, runs at
+**https://ad-atomos.vercel.app**. Its source is in [`webpage/`](webpage/README.md).
+
+## Documentation
+
+| | |
+|---|---|
+| [Getting started](docs/getting-started.md) | install, pin, first steps |
+| [Environments](docs/environments.md) | presets, every setting, building, saving and sharing |
+| [Controls](docs/controls.md) | keys and mouse |
+| [Simulation models](docs/models.md) | every formula, source and assumption |
+| [Development](docs/development.md) | code layout, tests, screenshots, releases |
+
+## Layout
+
 ```
-
-## Model scope and sources
-
-The simulation library uses SI units and `f64`; display-scale conversions live
-in the viewer. See [the documentation site](docs/index.md) and its [model
-notes](docs/models.md) for assumptions, parameter provenance, and limitations.
+src/sim/      simulation library: every formula and its tests (no graphics)
+src/app/      Bevy + egui viewer and environment builder
+webpage/      the web version (Next.js + three.js + the library as WebAssembly)
+assets/       app icon
+packaging/    Windows installer, macOS app, Linux menu entry
+docs/         documentation, also published with GitHub Pages
+```

@@ -4,6 +4,7 @@ theme: minima
 markdown: kramdown
 header_pages:
   - getting-started.md
+  - environments.md
   - controls.md
   - models.md
   - development.md

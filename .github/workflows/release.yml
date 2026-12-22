@@ -1,0 +1,94 @@
+name: Release
+
+# Push a tag such as v0.1.0 to build and publish downloads for every system.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: cargo test --release --locked
+      - run: cargo build --release --locked
+      - name: Package
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force dist\Ad-Atomos | Out-Null
+          Copy-Item target\release\ad-atomos.exe, README.md dist\Ad-Atomos\
+          Compress-Archive -Path dist\Ad-Atomos\* -DestinationPath dist\Ad-Atomos-windows-x64.zip
+          choco install innosetup --yes --no-progress
+          $env:APP_VERSION = $env:GITHUB_REF_NAME.TrimStart('v')
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" packaging\windows\Ad-Atomos.iss
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: |
+            dist/Ad-Atomos-Setup.exe
+            dist/Ad-Atomos-windows-x64.zip
+          if-no-files-found: error
+
+  macos:
+    runs-on: macos-latest
+    env:
+      MACOSX_DEPLOYMENT_TARGET: "11.0"
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup target add aarch64-apple-darwin x86_64-apple-darwin
+      - run: cargo test --release --locked
+      - run: cargo build --release --locked --target aarch64-apple-darwin
+      - run: cargo build --release --locked --target x86_64-apple-darwin
+      - name: Package (one app for Apple silicon and Intel)
+        run: |
+          mkdir -p dist/dmg
+          lipo -create -output dist/ad-atomos \
+            target/aarch64-apple-darwin/release/ad-atomos \
+            target/x86_64-apple-darwin/release/ad-atomos
+          bash packaging/macos/make-app.sh dist/ad-atomos dist/dmg
+          ln -s /Applications dist/dmg/Applications
+          hdiutil create -volname "Ad Atomos" -srcfolder dist/dmg -format UDZO dist/Ad-Atomos-macos.dmg
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos
+          path: dist/Ad-Atomos-macos.dmg
+          if-no-files-found: error
+
+  linux:
+    # The oldest supported image, so the program runs on more distributions.
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y g++ pkg-config libx11-dev libasound2-dev libudev-dev libxkbcommon-x11-0 libwayland-dev libxkbcommon-dev
+      - run: cargo test --release --locked
+      - run: cargo build --release --locked
+      - name: Package
+        run: |
+          mkdir -p dist/ad-atomos
+          cp target/release/ad-atomos README.md packaging/linux/install.sh packaging/linux/ad-atomos.desktop dist/ad-atomos/
+          cp assets/icon/ad-atomos-256.png dist/ad-atomos/ad-atomos.png
+          chmod 755 dist/ad-atomos/install.sh
+          tar -C dist -czf dist/Ad-Atomos-linux-x64.tar.gz ad-atomos
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux
+          path: dist/Ad-Atomos-linux-x64.tar.gz
+          if-no-files-found: error
+
+  publish:
+    needs: [windows, macos, linux]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --title "Ad Atomos $GITHUB_REF_NAME" --generate-notes

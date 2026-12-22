@@ -2,8 +2,14 @@
 name = "ad-atomos"
 version = "0.1.0"
 edition = "2024"
-description = "A multiscale microscopic simulation workbench"
+rust-version = "1.89"
+description = "Microscopic simulation workbench: microbes, DNA and atoms"
 
+# Two targets in one package:
+#   src/lib.rs  -> the `ad_atomos` library: ALL model equations, plain Rust,
+#                  SI units, no Bevy types, unit-tested with `cargo test`.
+#   src/main.rs -> the Bevy app: 3D view + environment editor that only
+#                  *displays* and *drives* the library.
 [lib]
 name = "ad_atomos"
 path = "src/lib.rs"
@@ -13,9 +19,19 @@ name = "ad-atomos"
 path = "src/main.rs"
 
 [dependencies]
-bevy = "0.20"
+# The same features as ad-astra.
+bevy = { version = "0.20", features = ["jpeg"] }
 bevy_egui = "0.43"
-bevy_panorbit_camera = "0.36"
+# `bevy_egui` stops UI drags and scrolls from also moving the camera.
+bevy_panorbit_camera = { version = "0.36", features = ["bevy_egui"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["float_roundtrip"] }
+# Only for winit's Icon type (window / taskbar icon); same version Bevy uses.
+winit = { version = "0.30", default-features = false }
+
+# Embeds the icon in ad-atomos.exe. See build.rs.
+[target.'cfg(windows)'.build-dependencies]
+winresource = "0.1"
 
 [profile.dev]
 opt-level = 1
