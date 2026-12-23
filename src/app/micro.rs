@@ -7,8 +7,10 @@
 
 use super::retro::{Look, RetroAssets, Shape};
 use super::{Editor, MainCamera, SimWorld, ViewState, extent, to_display};
+use ad_atomos::sim::brain::{self, Area, PATHWAYS, Sense, System, body};
 use ad_atomos::sim::dna::complement;
 use ad_atomos::sim::environment::{Boundary, Prop, PropKind, Scale, Species};
+use ad_atomos::sim::explain::Target;
 use ad_atomos::sim::world::World;
 use ad_atomos::sim::{atoms, neurons};
 use bevy::light::GlobalAmbientLight;
@@ -46,13 +48,152 @@ pub enum Key {
     Small(usize),
     /// A drawn piece of an axon.
     Segment(usize),
+    Area(usize),
+    BrainCell(usize),
+    /// Where a stimulus comes from (lamp, speaker, prod, pin).
+    Source(usize),
+    Ear,
+    Hand,
+    Button,
+    Spine,
+    /// A sensory signal on its nerve: (index, sense).
+    Signal(usize, usize),
 }
 
-struct Item {
-    key: Key,
-    shape: Shape,
-    look: Look,
-    at: Transform,
+pub struct Item {
+    pub key: Key,
+    pub shape: Shape,
+    pub look: Look,
+    pub at: Transform,
+}
+
+fn system_index(system: System) -> u8 {
+    match system {
+        System::Vision => 0,
+        System::Hearing => 1,
+        System::Touch => 2,
+        System::Pain => 3,
+        System::Movement => 4,
+        System::Memory => 5,
+    }
+}
+
+fn cm(p: [f64; 3]) -> Vec3 {
+    Vec3::new(p[0] as f32, p[1] as f32, p[2] as f32)
+}
+
+/// A point `t` (0..1) of the way along a polyline.
+fn along(route: &[[f64; 3]], t: f64) -> Vec3 {
+    let lengths: Vec<f32> = route
+        .windows(2)
+        .map(|w| cm(w[0]).distance(cm(w[1])))
+        .collect();
+    let total: f32 = lengths.iter().sum();
+    let mut left = total * t as f32;
+    for (w, l) in route.windows(2).zip(lengths) {
+        if left <= l || l == 0.0 {
+            return cm(w[0]).lerp(cm(w[1]), if l > 0.0 { left / l } else { 0.0 });
+        }
+        left -= l;
+    }
+    cm(*route.last().unwrap_or(&[0.0; 3]))
+}
+
+/// What a drawn thing is, for the hover explanations.
+pub fn target(world: &World, key: Key) -> Option<Target> {
+    Some(match key {
+        Key::Cell(i) => Target::Cell(i),
+        Key::Phosphate(i, _) | Key::Backbone(i, _) | Key::Rung(i, _) => Target::BasePair(i),
+        Key::Atom(i) => Target::Atom(i),
+        Key::Molecule(i, _) => Target::Molecule(i),
+        Key::Prop(scale, id) => {
+            Target::Prop(world.env().props(scale).iter().position(|p| p.id == id)?)
+        }
+        Key::Halo(_) | Key::Cloud(..) => return None,
+        Key::Neuron(i) => Target::Neuron(i),
+        Key::Enzyme(i) => Target::Enzyme(i),
+        Key::Small(i) => Target::Small(i),
+        Key::Segment(k) => {
+            let x = &world.axon;
+            let every = if x.env().myelinated {
+                1
+            } else {
+                x.compartments.len().div_ceil(400)
+            };
+            Target::Segment(k * every)
+        }
+        Key::Area(a) => Target::Area(*Area::ALL.get(a)?),
+        Key::BrainCell(i) => Target::BrainCell(i),
+        Key::Source(s) | Key::Signal(_, s) => Target::Organ(*Sense::ALL.get(s)?),
+        Key::Ear => Target::Organ(Sense::Sound),
+        Key::Hand => Target::Organ(Sense::Touch),
+        Key::Button => Target::Button,
+        Key::Spine => Target::SpinalCord,
+    })
+}
+
+/// Where along the ray `o + t·d` it first touches the drawn thing, if it does.
+fn hit(item: &Item, o: Vec3, d: Vec3) -> Option<f32> {
+    let at = &item.at;
+    match item.shape {
+        Shape::Cylinder => {
+            let axis = at.rotation * Vec3::Y;
+            let half = at.scale.y / 2.0;
+            let (a, b) = (at.translation - axis * half, at.translation + axis * half);
+            // Closest approach between the ray and the segment.
+            let (u, w0) = (b - a, o - a);
+            let (aa, bb, cc, dd, ee) = (d.dot(d), d.dot(u), u.dot(u), d.dot(w0), u.dot(w0));
+            let den = aa * cc - bb * bb;
+            let s = if den.abs() < 1e-9 {
+                0.0
+            } else {
+                (bb * ee - cc * dd) / den
+            };
+            let t = if cc > 0.0 {
+                ((ee + s * bb) / cc).clamp(0.0, 1.0)
+            } else {
+                0.0
+            };
+            let gap = (o + d * s).distance(a + u * t);
+            (s > 0.0 && gap < at.scale.x.max(0.05)).then_some(s)
+        }
+        _ => {
+            // An ellipsoid: squash space so it becomes a unit sphere.
+            let inv = at.rotation.inverse();
+            let scale = at.scale.max(Vec3::splat(1e-4));
+            let lo = (inv * (o - at.translation)) / scale;
+            let ld = (inv * d) / scale;
+            let (a, b, c) = (ld.dot(ld), lo.dot(ld), lo.dot(lo) - 1.0);
+            let disc = b * b - a * c;
+            if disc < 0.0 {
+                return None;
+            }
+            let t = (-b - disc.sqrt()) / a;
+            let t = if t > 0.0 { t } else { (-b + disc.sqrt()) / a };
+            (t > 0.0).then_some(t)
+        }
+    }
+}
+
+/// The thing under the pointer. See-through brain areas give way to anything
+/// inside them the ray touches.
+pub fn pick(world: &World, o: Vec3, d: Vec3) -> Option<Target> {
+    let d = d.normalize_or(Vec3::Z);
+    let mut best: Option<(bool, f32, Key)> = None;
+    for item in items(world, None, 0.0, false) {
+        let Some(t) = hit(&item, o, d) else { continue };
+        let area = matches!(item.key, Key::Area(_));
+        let better = match best {
+            None => true,
+            Some((best_area, best_t, _)) => {
+                (best_area && !area) || (best_area == area && t < best_t)
+            }
+        };
+        if better {
+            best = Some((area, t, item.key));
+        }
+    }
+    best.and_then(|(_, _, key)| target(world, key))
 }
 
 pub fn setup(mut commands: Commands, retro: Res<RetroAssets>) {
@@ -123,7 +264,7 @@ fn ball(p: Vec3, radius: f32) -> Transform {
 }
 
 /// Everything that should be on screen now. `clock` drives purely visual motion.
-fn items(world: &World, selected: Option<u32>, clock: f32, clouds: bool) -> Vec<Item> {
+pub fn items(world: &World, selected: Option<u32>, clock: f32, clouds: bool) -> Vec<Item> {
     let scale = world.scale;
     let mut out = Vec::new();
     let mut add = |key, shape, look, at| {
@@ -222,6 +363,102 @@ fn items(world: &World, selected: Option<u32>, clock: f32, clouds: bool) -> Vec<
             for (i, a) in world.atoms.atoms.iter().enumerate() {
                 let p = to_display(a.position_m, scale);
                 add(Key::Atom(i), Shape::Sphere, look, ball(p, radius));
+            }
+        }
+        Scale::Brain => {
+            let b = &world.brain;
+            for (i, area) in Area::ALL.into_iter().enumerate() {
+                let info = area.info();
+                let a = b.activity(area);
+                let above = (a.rate_hz - a.baseline_hz).max(0.0);
+                let level = (above / 15.0).round().clamp(0.0, 4.0) as u8;
+                let at =
+                    Transform::from_translation(cm(info.centre_cm)).with_scale(cm(info.half_cm));
+                add(
+                    Key::Area(i),
+                    Shape::Sphere,
+                    Look::Region(system_index(info.system), level),
+                    at,
+                );
+            }
+            for (i, c) in b.cells.iter().enumerate() {
+                let firing = b.elapsed_s - c.last_spike_s < brain::FLASH_S;
+                let look = match (firing, c.inhibitory) {
+                    (true, _) => Look::Firing,
+                    (false, true) => Look::Inhibitory,
+                    (false, false) => Look::Excitatory,
+                };
+                let r = if firing { 0.16 } else { 0.09 };
+                add(
+                    Key::BrainCell(i),
+                    Shape::Octahedron,
+                    look,
+                    ball(cm(c.position_cm), r),
+                );
+            }
+            let now = b.elapsed_s;
+            for (i, sense) in Sense::ALL.into_iter().enumerate() {
+                let active = b
+                    .signals
+                    .iter()
+                    .any(|s| s.sense == sense && now - s.start_s < 0.15);
+                let look = if active { Look::Firing } else { Look::Pinned };
+                let shape = match sense {
+                    Sense::Sound | Sense::Pain => Shape::Octahedron,
+                    _ => Shape::Sphere,
+                };
+                let r = match sense {
+                    Sense::Light | Sense::Sound => 0.8,
+                    _ => 0.35,
+                };
+                add(
+                    Key::Source(i),
+                    shape,
+                    look,
+                    ball(cm(body::source(sense)), r),
+                );
+            }
+            add(Key::Ear, Shape::Rock, Look::Skin, ball(cm(body::EAR), 0.8));
+            add(
+                Key::Hand,
+                Shape::Rock,
+                Look::Skin,
+                Transform::from_translation(cm(body::HAND)).with_scale(Vec3::new(1.7, 0.7, 2.3)),
+            );
+            let button = cm(body::BUTTON);
+            add(
+                Key::Button,
+                Shape::Cylinder,
+                if b.pressed_recently() {
+                    Look::Firing
+                } else {
+                    Look::Button
+                },
+                rod(button - Vec3::Y * 0.25, button + Vec3::Y * 0.25, 1.0),
+            );
+            add(
+                Key::Spine,
+                Shape::Cylinder,
+                Look::Nerve,
+                rod(cm(body::SPINE[0]), cm(body::SPINE[1]), 0.5),
+            );
+            for (k, s) in b.signals.iter().enumerate() {
+                if now >= s.arrive_s {
+                    continue;
+                }
+                let route = body::route(s.sense, s.to.info().centre_cm);
+                let progress = (now - s.start_s) / (s.arrive_s - s.start_s).max(1e-9);
+                let look = if s.slow {
+                    Look::Region(3, 4)
+                } else {
+                    Look::Firing
+                };
+                add(
+                    Key::Signal(k, s.sense as usize),
+                    Shape::Sphere,
+                    look,
+                    ball(along(&route, progress), 0.3),
+                );
             }
         }
         Scale::Neurons => {
@@ -451,6 +688,7 @@ pub fn update_backdrop(
         Scale::Neurons => (2, Color::srgb(0.03, 0.03, 0.08)),
         Scale::Enzymes => (0, Color::srgb(0.03, 0.07, 0.06)),
         Scale::Axon => (2, Color::srgb(0.06, 0.04, 0.07)),
+        Scale::Brain => (1, Color::srgb(0.04, 0.03, 0.07)),
     };
     if material.0 != retro.skies[index] {
         material.0 = retro.skies[index].clone();
@@ -487,7 +725,12 @@ impl Trails {
         }
         let interval = match world.scale {
             Scale::Microbes => 0.08,
-            Scale::Dna | Scale::Reactions | Scale::Neurons | Scale::Enzymes | Scale::Axon => return,
+            Scale::Dna
+            | Scale::Reactions
+            | Scale::Neurons
+            | Scale::Enzymes
+            | Scale::Axon
+            | Scale::Brain => return,
             Scale::Atoms => 0.02e-12,
         };
         if now - self.last_s < interval {
@@ -594,6 +837,40 @@ pub fn draw_lines(
             }
         }
         Scale::Axon => {}
+        Scale::Brain => {
+            let b = &world.brain;
+            // The pathways, brighter the more spikes they carry.
+            for (i, p) in PATHWAYS.iter().enumerate() {
+                let rate = b.pathway_rate(i) as f32;
+                let alpha = (0.12 + rate / 60.0).min(0.9);
+                let (from, to) = (cm(p.from.info().centre_cm), cm(p.to.info().centre_cm));
+                gizmos.line(from, to, Color::srgba(1.0, 0.95, 0.75, alpha));
+            }
+            // Nerves from the sense organs.
+            for sense in Sense::ALL {
+                let to = sense.routes()[0].0.info().centre_cm;
+                let route = body::route(sense, to);
+                gizmos.linestrip(
+                    route.iter().map(|p| cm(*p)),
+                    Color::srgba(0.9, 0.85, 0.6, 0.35),
+                );
+            }
+            if vs.show_box {
+                // Outline of the whole brain (both halves; the model is the left one).
+                let centre = Vec3::new(0.0, 0.6, -0.6);
+                let half = Vec3::new(7.0, 5.6, 9.0);
+                let ring = |u: Vec3, w: Vec3| {
+                    (0..=48).map(move |k| {
+                        let a = TAU * k as f32 / 48.0;
+                        centre + (u * a.cos() + w * a.sin()) * half
+                    })
+                };
+                let color = Color::srgba(0.7, 0.6, 0.8, 0.3);
+                gizmos.linestrip(ring(Vec3::X, Vec3::Y), color);
+                gizmos.linestrip(ring(Vec3::Y, Vec3::Z), color);
+                gizmos.linestrip(ring(Vec3::X, Vec3::Z), color);
+            }
+        }
         Scale::Enzymes => {
             if vs.show_box {
                 let width = (world.enzymes.half_m() / super::unit_m(scale)) as f32 * 2.0;
@@ -658,6 +935,25 @@ pub fn draw_labels(
     let Ok((camera, eye)) = cam.single() else {
         return Ok(());
     };
+    if world.scale == Scale::Brain {
+        for area in Area::ALL {
+            let info = area.info();
+            let Ok(at) = camera.world_to_viewport(eye, cm(info.centre_cm)) else {
+                continue;
+            };
+            egui::Area::new(egui::Id::new(("area", info.short)))
+                .fixed_pos(egui::pos2(at.x + 6.0, at.y - 6.0))
+                .order(egui::Order::Background)
+                .interactable(false)
+                .show(ctx, |ui| {
+                    let text = egui::RichText::new(info.short)
+                        .color(egui::Color32::from_rgb(230, 225, 240))
+                        .size(11.0)
+                        .monospace();
+                    ui.label(text);
+                });
+        }
+    }
     let mut clicked = None;
     for p in world.env().props(world.scale) {
         let Ok(at) = camera.world_to_viewport(eye, prop_position(p)) else {

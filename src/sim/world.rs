@@ -1,7 +1,8 @@
-//! Owns the five models. Each has its own clock; only the shown scale runs.
+//! Owns the eight models. Each has its own clock; only the shown scale runs.
 
 use super::atoms::{self, Atoms};
 use super::axon::{self, Axon};
+use super::brain::{self, Brain};
 use super::chemistry::Chemistry;
 use super::dna::Dna;
 use super::environment::{Environment, Scale};
@@ -28,6 +29,7 @@ pub struct World {
     pub enzymes: Enzymes,
     pub neurons: Neurons,
     pub axon: Axon,
+    pub brain: Brain,
     /// The last frame could not keep up, so time ran slower than asked.
     pub limited: bool,
     /// Simulated seconds owed but smaller than one step.
@@ -50,6 +52,7 @@ impl World {
             enzymes: Enzymes::new(&env.enzymes),
             neurons: Neurons::new(&env.neurons),
             axon: Axon::new(&env.axon),
+            brain: Brain::new(&env.brain),
             limited: false,
             owed_s: 0.0,
             queued_steps: 0,
@@ -82,6 +85,9 @@ impl World {
         if env.axon != self.env.axon {
             self.axon.apply(&env.axon);
         }
+        if env.brain != self.env.brain {
+            self.brain.apply(&env.brain);
+        }
         if env.neurons != self.env.neurons {
             self.neurons.apply(&env.neurons);
         }
@@ -107,6 +113,7 @@ impl World {
             Scale::Enzymes => self.enzymes = Enzymes::new(&self.env.enzymes),
             Scale::Neurons => self.neurons = Neurons::new(&self.env.neurons),
             Scale::Axon => self.axon = Axon::new(&self.env.axon),
+            Scale::Brain => self.brain = Brain::new(&self.env.brain),
         }
         self.owed_s = 0.0;
         self.queued_steps = 0;
@@ -121,6 +128,7 @@ impl World {
             Scale::Enzymes => self.enzymes.elapsed_s,
             Scale::Neurons => self.neurons.elapsed_s,
             Scale::Axon => self.axon.elapsed_s,
+            Scale::Brain => self.brain.elapsed_s,
         }
     }
 
@@ -130,6 +138,7 @@ impl World {
             Scale::Atoms => atoms::STEP_S,
             Scale::Neurons => neurons::STEP_S,
             Scale::Axon => axon::STEP_S,
+            Scale::Brain => brain::STEP_S,
         }
     }
 
@@ -140,6 +149,7 @@ impl World {
             Scale::Atoms => self.atoms.step(),
             Scale::Neurons => self.neurons.step(),
             Scale::Axon => self.axon.step(),
+            Scale::Brain => self.brain.step(),
             Scale::Reactions => {
                 let until =
                     self.reactions.elapsed_s + microbes::STEP_S * self.reactions.time_scale();
@@ -230,6 +240,7 @@ impl World {
             Scale::Atoms => atoms::SECONDS_PER_WALL_SECOND,
             Scale::Neurons => neurons::SECONDS_PER_WALL_SECOND,
             Scale::Axon => self.axon.time_scale(),
+            Scale::Brain => self.brain.time_scale(),
             _ => 1.0,
         };
         let step_s = self.step_s();
@@ -280,6 +291,7 @@ mod tests {
             (Scale::Enzymes, 1e-3),
             (Scale::Neurons, 0.01),
             (Scale::Axon, 1e-3),
+            (Scale::Brain, 0.05),
         ] {
             let mut w = at(scale);
             w.paused = true;

@@ -25,6 +25,7 @@ fn microbes(name: &str, microbes: MicrobeEnv) -> Environment {
         enzymes: EnzymeEnv::default(),
         neurons: NeuronEnv::default(),
         axon: AxonEnv::default(),
+        brain: BrainEnv::default(),
     }
 }
 
@@ -57,6 +58,22 @@ fn axon(name: &str, axon: AxonEnv) -> Environment {
         scale: Scale::Axon,
         axon,
         ..microbes(name, MicrobeEnv::default())
+    }
+}
+
+fn brain(name: &str, brain: BrainEnv) -> Environment {
+    Environment {
+        scale: Scale::Brain,
+        brain,
+        ..microbes(name, MicrobeEnv::default())
+    }
+}
+
+fn every(pattern: Pattern, every_s: f64) -> Stimulus {
+    Stimulus {
+        pattern,
+        every_s,
+        ..Stimulus::default()
     }
 }
 
@@ -331,6 +348,68 @@ pub fn all() -> Vec<Environment> {
             "Pain fibre (C fibre, unmyelinated, 1 µm)",
             AxonEnv::c_fibre(),
         ),
+        brain(
+            "Reaction time: press when the light flashes",
+            BrainEnv::default(),
+        ),
+        brain(
+            "Reaction time to a sound",
+            BrainEnv {
+                light: Stimulus::default(),
+                sound: every(Pattern::Repeat, 1.0),
+                ..BrainEnv::default()
+            },
+        ),
+        brain(
+            "A tap on the fingertip",
+            BrainEnv {
+                light: Stimulus::default(),
+                touch: every(Pattern::Repeat, 1.0),
+                ..BrainEnv::default()
+            },
+        ),
+        brain(
+            "Pinprick: first and second pain",
+            BrainEnv {
+                light: Stimulus::default(),
+                pain: every(Pattern::Repeat, 2.0),
+                respond: false,
+                ..BrainEnv::default()
+            },
+        ),
+        brain(
+            "Watching without responding",
+            BrainEnv {
+                respond: false,
+                ..BrainEnv::default()
+            },
+        ),
+        brain(
+            "Eyes closed: alpha waves",
+            BrainEnv {
+                state: BrainState::EyesClosed,
+                light: Stimulus::default(),
+                ..BrainEnv::default()
+            },
+        ),
+        brain(
+            "Deep sleep: slow waves",
+            BrainEnv {
+                state: BrainState::Asleep,
+                light: Stimulus::default(),
+                sound: every(Pattern::Repeat, 1.5),
+                ..BrainEnv::default()
+            },
+        ),
+        brain(
+            "Busy senses: sight, sound and touch",
+            BrainEnv {
+                light: every(Pattern::Repeat, 1.3),
+                sound: every(Pattern::Repeat, 1.7),
+                touch: every(Pattern::Repeat, 2.3),
+                ..BrainEnv::default()
+            },
+        ),
     ]
 }
 
@@ -346,6 +425,7 @@ pub fn apply_preset(env: &mut Environment, preset: &Environment) {
         Scale::Enzymes => env.enzymes = preset.enzymes.clone(),
         Scale::Neurons => env.neurons = preset.neurons.clone(),
         Scale::Axon => env.axon = preset.axon.clone(),
+        Scale::Brain => env.brain = preset.brain.clone(),
     }
 }
 

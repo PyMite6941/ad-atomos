@@ -53,6 +53,7 @@ actions! {
     ShowNeurons: "Show neurons", "View", Digit5, false;
     ShowEnzymes: "Show enzymes", "View", Digit6, false;
     ShowAxon: "Show axon", "View", Digit7, false;
+    ShowBrain: "Show brain", "View", Digit8, false;
     ToggleTrails: "Show/hide trails", "View", KeyO, false;
     ToggleLabels: "Show/hide labels", "View", KeyL, false;
     ToggleBox: "Show/hide the box", "View", KeyX, false;
@@ -330,6 +331,7 @@ pub fn controls(
         (Action::ShowNeurons, Scale::Neurons),
         (Action::ShowEnzymes, Scale::Enzymes),
         (Action::ShowAxon, Scale::Axon),
+        (Action::ShowBrain, Scale::Brain),
     ] {
         if jp(action) {
             show_scale(&mut world, &mut editor, &mut vs, scale);

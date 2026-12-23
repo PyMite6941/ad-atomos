@@ -9,6 +9,7 @@ const WORLDS = [
   ["Neurons", "spiking cells from the cortex, thalamus and brainstem wired into a network, and the Hodgkin–Huxley squid axon."],
   ["Enzymes", "real enzymes turning substrate into product one molecule at a time; Michaelis–Menten kinetics emerges, and a competitive inhibitor slows it."],
   ["Axon", "impulses travelling along a nerve fibre: the squid giant axon, a slow pain fibre, and myelinated fibres where the impulse jumps from node to node."],
+  ["Brain", "sixteen real brain areas made of spiking neurons: light, sound, touch and pain travel in at their measured speeds, a decision becomes a button press, and you can close the eyes or fall asleep."],
 ];
 
 // The simulation page. Markup only: src/main.js (three.js + the WebAssembly
@@ -77,10 +78,13 @@ export default function Home() {
         <p id="note" className="small" />
       </aside>
 
+      <div id="hover" className="panel hover" role="tooltip" hidden />
+
       <dialog id="help">
         <h2>Ad Atomos</h2>
         <p>
-          Seven small worlds, each its own model with its own clock. Keys <kbd>1</kbd>–<kbd>7</kbd> switch between them.
+          Eight small worlds, each its own model with its own clock. Keys <kbd>1</kbd>–<kbd>8</kbd> switch between them.
+          Hover over anything to see what it is and what it is doing.
         </p>
         <ul>
           {WORLDS.map(([name, text]) => (

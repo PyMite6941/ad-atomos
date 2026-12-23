@@ -408,6 +408,7 @@ pub fn frame_json(w: &World) -> Value {
                 },
             })
         }
+        Scale::Brain => brain_json(w),
         Scale::Neurons => {
             let n = &w.neurons;
             let now = n.elapsed_s;
@@ -450,6 +451,105 @@ pub fn frame_json(w: &World) -> Value {
         "queued": w.queued_steps(),
         "scene": scene,
     })
+}
+
+fn brain_json(w: &World) -> Value {
+    use sim::brain::{self, Area, PATHWAYS, Sense, body};
+    let b = &w.brain;
+    let env = &w.env().brain;
+    let now = b.elapsed_s;
+    let areas: Vec<Value> = Area::ALL
+        .iter()
+        .map(|&a| {
+            let info = a.info();
+            let act = b.activity(a);
+            json!({
+                "short": info.short,
+                "name": info.name,
+                "system": format!("{:?}", info.system),
+                "centre": info.centre_cm,
+                "half": info.half_cm,
+                "rate": act.rate_hz,
+                "rest": act.baseline_hz,
+                "stimulated": act.stimulated.is_some(),
+                "latency_ms": act.latency_ms,
+            })
+        })
+        .collect();
+    let mut cells = Vec::with_capacity(b.cells.len() * 5);
+    for c in &b.cells {
+        cells.extend(c.position_cm);
+        cells.push(c.area.index() as f64);
+        cells.push(f64::from(u8::from(now - c.last_spike_s < brain::FLASH_S)));
+    }
+    let pathways: Vec<Value> = PATHWAYS
+        .iter()
+        .enumerate()
+        .map(|(i, p)| json!([p.from.index(), p.to.index(), b.pathway_rate(i)]))
+        .collect();
+    let signals: Vec<Value> = b
+        .signals
+        .iter()
+        .map(|s| {
+            let route = body::route(s.sense, s.to.info().centre_cm);
+            let progress = ((now - s.start_s) / (s.arrive_s - s.start_s).max(1e-9)).clamp(0.0, 1.0);
+            json!({ "sense": s.sense as usize, "route": route, "progress": progress, "slow": s.slow })
+        })
+        .collect();
+    let sources: Vec<Value> = Sense::ALL
+        .iter()
+        .map(|&s| {
+            let active = b.signals.iter().any(|x| x.sense == s && now < x.end_s && now - x.start_s < 0.2);
+            json!({ "at": body::source(s), "pattern": env.stimulus(s).pattern, "active": active })
+        })
+        .collect();
+    let mut eeg: Vec<f64> = b.eeg.iter().rev().step_by(5).take(400).copied().collect();
+    eeg.reverse();
+    json!({
+        "areas": areas,
+        "cells": cells,
+        "pathways": pathways,
+        "signals": signals,
+        "sources": sources,
+        "spine": body::SPINE,
+        "hand": body::HAND,
+        "button": body::BUTTON,
+        "ear": body::EAR,
+        "pressed": b.pressed_recently(),
+        "eeg": eeg,
+        "stats": {
+            "state": env.state.label(),
+            "respond": env.respond,
+            "presses": b.presses,
+            "false_starts": b.false_starts,
+            "last_rt_ms": b.reactions_ms.back(),
+            "mean_rt_ms": b.mean_reaction_ms(),
+            "evidence": b.evidence / b.bound,
+            "eeg_peak_hz": b.eeg_peak_hz(2.0),
+            "alpha_share": b.eeg_band(2.0, 8.0, 13.0),
+            "last_stimulus": b.last_stimulus.map(|(s, at)| json!([s.label(), (now - at) * 1e3])),
+            "time_scale": b.time_scale(),
+        },
+    })
+}
+
+/// Present a stimulus now (0 light, 1 sound, 2 touch, 3 pain).
+#[unsafe(no_mangle)]
+pub extern "C" fn trigger(sense: usize) {
+    if let Some(&s) = sim::brain::Sense::ALL.get(sense) {
+        with(|w| w.brain.trigger(s));
+    }
+}
+
+/// What is under the pointer, in words, as JSON (or `null`); see `Target::from_code`.
+#[unsafe(no_mangle)]
+pub extern "C" fn explain(kind: u32, index: usize) -> usize {
+    let text = with(|w| {
+        sim::explain::Target::from_code(kind, index)
+            .and_then(|t| sim::explain::explain(w, t))
+            .map_or_else(|| "null".to_string(), |e| serde_json::to_string(&e).expect("plain data"))
+    });
+    put(&text)
 }
 
 #[cfg(test)]

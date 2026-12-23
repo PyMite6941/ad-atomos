@@ -5,6 +5,7 @@
 //! the models can handle; missing fields get defaults.
 
 pub use super::axon::AxonEnv;
+pub use super::brain::{BrainEnv, BrainState, Pattern, Sense, Stimulus};
 pub use super::chemistry::ChemEnv;
 pub use super::enzymes::{EnzymeEnv, EnzymeKind};
 pub use super::neurons::{CellType, NeuronEnv};
@@ -30,10 +31,11 @@ pub enum Scale {
     Enzymes,
     Neurons,
     Axon,
+    Brain,
 }
 
 impl Scale {
-    pub const ALL: [Self; 7] = [
+    pub const ALL: [Self; 8] = [
         Self::Microbes,
         Self::Dna,
         Self::Atoms,
@@ -41,6 +43,7 @@ impl Scale {
         Self::Neurons,
         Self::Enzymes,
         Self::Axon,
+        Self::Brain,
     ];
 
     pub fn label(self) -> &'static str {
@@ -52,6 +55,7 @@ impl Scale {
             Self::Enzymes => "Enzymes",
             Self::Axon => "Axon",
             Self::Neurons => "Neurons",
+            Self::Brain => "Brain",
         }
     }
     /// Length unit used by this scale's settings and shown as one display unit.
@@ -61,6 +65,7 @@ impl Scale {
             Self::Dna | Self::Enzymes => "nm",
             Self::Atoms | Self::Reactions => "Å",
             Self::Axon => "mm",
+            Self::Brain => "cm",
         }
     }
 }
@@ -96,7 +101,12 @@ impl PropKind {
     pub fn for_scale(scale: Scale) -> &'static [PropKind] {
         match scale {
             Scale::Microbes => &[Self::Food, Self::Repellent, Self::Obstacle],
-            Scale::Dna | Scale::Reactions | Scale::Enzymes | Scale::Neurons | Scale::Axon => &[],
+            Scale::Dna
+            | Scale::Reactions
+            | Scale::Enzymes
+            | Scale::Neurons
+            | Scale::Axon
+            | Scale::Brain => &[],
             Scale::Atoms => &[Self::PinnedAtom],
         }
     }
@@ -296,6 +306,7 @@ pub struct Environment {
     pub enzymes: EnzymeEnv,
     pub neurons: NeuronEnv,
     pub axon: AxonEnv,
+    pub brain: BrainEnv,
 }
 
 impl Default for Environment {
@@ -401,6 +412,17 @@ impl Environment {
         fix(&mut x.interval_ms, 1.0, 1000.0, 10.0);
         fix(&mut x.time_scale, 1e-6, 0.1, 1e-3);
 
+        let b = &mut self.brain;
+        b.cells_per_area = b.cells_per_area.clamp(5, super::brain::MAX_CELLS_PER_AREA);
+        fix(&mut b.noise, 0.0, 10.0, 2.5);
+        fix(&mut b.time_scale, 0.005, 1.0, 0.25);
+        for sense in Sense::ALL {
+            let s = b.stimulus_mut(sense);
+            fix(&mut s.strength, 0.0, 2.0, 1.0);
+            fix(&mut s.every_s, 0.2, 10.0, 1.0);
+            fix(&mut s.duration_ms, 5.0, 1000.0, 50.0);
+        }
+
         let n = &mut self.neurons;
         n.count = n.count.clamp(1, MAX_NEURONS);
         n.connections = n.connections.min(MAX_SYNAPSES_PER_CELL);
@@ -420,7 +442,12 @@ impl Environment {
     pub fn props(&self, scale: Scale) -> &[Prop] {
         match scale {
             Scale::Microbes => &self.microbes.props,
-            Scale::Dna | Scale::Reactions | Scale::Enzymes | Scale::Neurons | Scale::Axon => &[],
+            Scale::Dna
+            | Scale::Reactions
+            | Scale::Enzymes
+            | Scale::Neurons
+            | Scale::Axon
+            | Scale::Brain => &[],
             Scale::Atoms => &self.atoms.props,
         }
     }
@@ -428,7 +455,12 @@ impl Environment {
     pub fn props_mut(&mut self, scale: Scale) -> Option<&mut Vec<Prop>> {
         match scale {
             Scale::Microbes => Some(&mut self.microbes.props),
-            Scale::Dna | Scale::Reactions | Scale::Enzymes | Scale::Neurons | Scale::Axon => None,
+            Scale::Dna
+            | Scale::Reactions
+            | Scale::Enzymes
+            | Scale::Neurons
+            | Scale::Axon
+            | Scale::Brain => None,
             Scale::Atoms => Some(&mut self.atoms.props),
         }
     }

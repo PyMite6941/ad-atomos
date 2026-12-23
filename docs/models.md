@@ -5,7 +5,7 @@ permalink: /models/
 ---
 
 All model code is in `src/sim/`, in SI units. Nothing about how things are drawn feeds
-back into it. The three worlds are independent and each has its own clock.
+back into it. The eight worlds are independent and each has its own clock.
 
 ## Microbes
 
@@ -202,3 +202,44 @@ Starting velocities are random, with no overall drift, scaled to the set tempera
 thermostat is Berendsen's, with a 0.5 ps time constant. There is no cutoff; a wrapping
 box uses the nearest copy of each atom. Quantum effects, which matter for neon, are
 ignored, as are chemical bonds and charges.
+
+## Brain
+
+The left half of a brain, which feels the right hand and moves it, as 16 areas of
+Izhikevich (2003) spiking neurons (40 per area by default, 20% inhibitory; thalamic
+cells use the thalamocortical type). Each area has sparse local connections and
+background noise; 17 pathways join them, each with its own conduction delay, so a
+signal takes real time to climb the hierarchy. Exponential synapses (5 ms excitatory,
+10 ms inhibitory), 0.1 ms steps. Simulated seconds run at a quarter speed by default.
+
+**The senses.** A stimulus reaches its first area after its transduction and nerve
+delay: light 30 ms to the retina's output (phototransduction is slow); sound 2 ms (hair
+cells); touch 15 ms (0.8 m of Aβ fibre at about 55 m/s); a pinprick twice, through Aδ
+fibres at 58 ms and C fibres at 810 ms (0.8 m at about 15 and 1 m/s), which is why a
+pinprick hurts twice ("first and second pain"). Tested: the primary cortex answers a
+light in 35–80 ms (measured about 40–60 ms in monkey V1, Schmolesky et al. 1998), a
+sound in 8–30 ms (A1 about 10–15 ms) and a touch in 16–32 ms (the N20 of
+somatosensory evoked potentials), each later area after the one before.
+
+**Deciding and pressing.** The premotor area's firing above its resting rate feeds a
+leaky evidence accumulator (100 ms time constant; Usher and McClelland 2001). At a
+bound it sends a 25 ms command to M1, and the button goes down 100 ms after M1 fires
+(the motor time from cortex to finger; Evarts 1966; Botwinick and Thompson 1966).
+Tested: a light is answered in 150–300 ms (model about 180 ms), a sound in 110–240 ms
+(about 140 ms) and at least 15 ms faster than a light, as in people (about 190 and
+160 ms); fainter stimuli are answered more slowly (Piéron's law); there are no presses
+without a stimulus or when not trying.
+
+**Brain waves.** The EEG is the summed synaptic current of the cortical areas plus a
+rhythm term, sampled every millisecond. The rhythms are *imposed*, not emergent: a
+10 Hz alpha drive to the visual system and thalamus, strong with the eyes closed
+(Berger 1929), 7 Hz theta to the hippocampus, and a 0.8 Hz slow oscillation in deep
+sleep. Tested: closing the eyes makes the strongest rhythm 8–13 Hz with more than 4×
+the alpha power. In sleep, cortex-to-cortex pathways are weakened to 0.25
+(Massimini et al. 2005), the higher areas and thalamus get less tonic input, and the
+person stops pressing. Tested: a sound still reaches A1 at over half its awake
+strength but fades by more than half beyond it, as Nir et al. (2015) found.
+
+*Simplifications:* one cell stands for very many; the areas, sizes and positions are
+schematic; there is no learning, no right half, no eye movements and no attention; the
+weights were tuned to match the timings above.

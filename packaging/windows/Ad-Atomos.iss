@@ -36,7 +36,7 @@ Source: "..\..\dist\Ad-Atomos\*"; DestDir: "{app}"; Flags: ignoreversion recurse
 
 [Icons]
 ; The Start menu shortcut is what you right-click to "Pin to taskbar" / "Pin to Start".
-Name: "{autoprograms}\Ad Atomos"; Filename: "{app}\ad-atomos.exe"; WorkingDir: "{app}"; Comment: "Seven microscopic worlds to set up and watch"
+Name: "{autoprograms}\Ad Atomos"; Filename: "{app}\ad-atomos.exe"; WorkingDir: "{app}"; Comment: "Eight microscopic worlds to set up and watch"
 Name: "{autodesktop}\Ad Atomos"; Filename: "{app}\ad-atomos.exe"; WorkingDir: "{app}"; Tasks: desktopicon
 
 [Run]

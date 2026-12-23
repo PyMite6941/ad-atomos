@@ -22,6 +22,10 @@ The look is low-poly and flat-shaded, like the N64 era.
 | **Axon** | impulses travelling along nerve fibres: the squid giant axon (Hodgkin–Huxley), a slow pain fibre, and myelinated fibres where the impulse jumps from node to node |
 | **Enzymes** | acetylcholinesterase, carbonic anhydrase, fumarase and β-lactamase working molecule by molecule; Michaelis–Menten kinetics emerges, and a competitive inhibitor slows it |
 | **Reactions** | gas molecules reacting one event at a time (H₂ + I₂, N₂O₄ ⇌ 2 NO₂, NO + O₃) and settling at the equilibrium thermodynamics predicts |
+| **Brain** | sixteen real brain areas made of spiking neurons: light, sound, touch and pain travel in at their measured speeds, a decision becomes a button press in about 150–180 ms, and closing the eyes or falling asleep changes the brain waves |
+
+Hold the pointer over anything in the view to see what it is and what it is doing; in
+the brain world that includes which stimulus reached each area and when.
 
 These are separate, simplified teaching models. They are not for research or medical decisions.
 

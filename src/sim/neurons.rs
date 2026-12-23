@@ -75,7 +75,7 @@ impl CellType {
     }
 
     /// Izhikevich's a, b, c, d (2003, 2004). None for Hodgkin–Huxley.
-    fn izhikevich(self) -> Option<[f64; 4]> {
+    pub(crate) fn izhikevich(self) -> Option<[f64; 4]> {
         Some(match self {
             Self::RegularSpiking => [0.02, 0.2, -65.0, 8.0],
             Self::IntrinsicallyBursting => [0.02, 0.2, -55.0, 4.0],

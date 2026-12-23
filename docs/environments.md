@@ -4,7 +4,7 @@ title: Environments
 permalink: /environments/
 ---
 
-An environment is everything you can set up, for all three worlds. Edit it in the
+An environment is everything you can set up, for all eight worlds. Edit it in the
 **Environment** window; changes take effect at once, and ↶ ↷ undo and redo them.
 
 ## Presets, saving and sharing
@@ -63,6 +63,16 @@ the temperature, the stimulus strength (1 is about the weakest that fires) and h
 often it repeats, and how many simulated seconds pass per second of watching.
 Temperature, stimulus and speed change the running fibre; anything else builds a new
 one.
+
+## Brain
+
+**Person:** awake with eyes open, awake with eyes closed, or in deep sleep, and whether
+to press the button when something happens. **Stimuli:** light (a flash in front),
+sound (a click at the ear), touch (a tap on the right fingertip) and a pinprick there.
+Each is off, repeats every so often for a set time, or stays on; **Now** presents it
+once. **Model:** simulated seconds per second of watching (0.25 by default, so you can
+follow the signals), cells per area and background noise. The number of cells and the
+seed build a new brain; everything else changes it as it runs.
 
 ## Enzymes
 

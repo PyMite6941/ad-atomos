@@ -19,15 +19,15 @@ pub fn steps() -> Vec<Step> {
     vec![
         Step {
             title: "Welcome to Ad Atomos",
-            body: "Seven small worlds, from atoms to nerve fibres. Each runs a real scientific model with measured numbers, and you can set up and change anything. This tour takes about two minutes; you can leave it at any time.",
+            body: "Eight small worlds, from atoms to a working brain. Each runs a real scientific model with measured numbers, and you can set up and change anything. This tour takes about two minutes; you can leave it at any time.",
             app: "",
             web: "",
             target: None,
             preset: None,
         },
         Step {
-            title: "Seven worlds",
-            body: "The top bar switches between microbes, DNA, atoms, reactions, neurons, enzymes and an axon. Keys 1 to 7 do the same. Each world keeps its own clock, so switching away pauses nothing you set up.",
+            title: "Eight worlds",
+            body: "The top bar switches between microbes, DNA, atoms, reactions, neurons, enzymes, an axon and a brain. Keys 1 to 8 do the same. Each world keeps its own clock, so switching away pauses nothing you set up.",
             app: "",
             web: "",
             target: Some("worlds"),
@@ -82,7 +82,7 @@ pub fn steps() -> Vec<Step> {
             preset: Some("Acetylcholinesterase (nerve synapse)"),
         },
         Step {
-            title: "Into the brain",
+            title: "A network of neurons",
             body: "The neurons world has cells from the cortex, thalamus and brainstem. Show me opens a patch of cortex: blue cells excite, pink ones inhibit, and white ones are firing now.",
             app: "",
             web: "",
@@ -96,6 +96,22 @@ pub fn steps() -> Vec<Step> {
             web: "",
             target: Some("inspector"),
             preset: Some("Motor nerve fibre (myelinated, 10 µm)"),
+        },
+        Step {
+            title: "A working brain",
+            body: "The brain world joins sixteen real areas made of spiking neurons. Show me flashes a light: watch the signal travel from the eye to the visual cortex, up to the parietal and premotor areas, and out to the hand, which presses the button about 180 ms later, close to real people.",
+            app: "",
+            web: "",
+            target: Some("inspector"),
+            preset: Some("Reaction time: press when the light flashes"),
+        },
+        Step {
+            title: "Point at anything",
+            body: "Hold the pointer over anything in the view, such as a brain area, a cell or a molecule, to see what it is and what it is doing right now. In the brain world it also says which stimulus reached each area and how long it took.",
+            app: "Turn this off with explain in the top bar.",
+            web: "",
+            target: Some("scene"),
+            preset: None,
         },
         Step {
             title: "Learn more",

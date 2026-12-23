@@ -5,8 +5,8 @@ import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { loadSim } from "./sim.js";
 import { createTutorial } from "./tutorial.js";
 
-const SCALES = ["Microbes", "Dna", "Atoms", "Reactions", "Neurons", "Enzymes", "Axon"];
-const SCALE_LABEL = { Microbes: "Microbes", Dna: "DNA", Atoms: "Atoms", Reactions: "Reactions", Neurons: "Neurons", Enzymes: "Enzymes", Axon: "Axon" };
+const SCALES = ["Microbes", "Dna", "Atoms", "Reactions", "Neurons", "Enzymes", "Axon", "Brain"];
+const SCALE_LABEL = { Microbes: "Microbes", Dna: "DNA", Atoms: "Atoms", Reactions: "Reactions", Neurons: "Neurons", Enzymes: "Enzymes", Axon: "Axon", Brain: "Brain" };
 const WARPS = [0.1, 0.5, 1, 10, 100];
 const STORAGE_KEY = "ad-atomos-environment";
 /// Molecules are drawn larger than life; real ones would be specks in their box.
@@ -33,7 +33,7 @@ const sun = new THREE.DirectionalLight(0xffffff, 1.8);
 sun.position.set(3, 5, 2);
 scene.add(sun);
 
-const BACKDROP = { Microbes: 0x05191d, Dna: 0x120a24, Atoms: 0x050812, Reactions: 0x0d0814, Neurons: 0x060716, Enzymes: 0x071210, Axon: 0x0d0a12 };
+const BACKDROP = { Microbes: 0x05191d, Dna: 0x120a24, Atoms: 0x050812, Reactions: 0x0d0814, Neurons: 0x060716, Enzymes: 0x071210, Axon: 0x0d0a12, Brain: 0x0a0812 };
 
 function resize() {
   const w = window.innerWidth;
@@ -80,6 +80,45 @@ const meshes = {
   rocks: instanced(geo.rock, flat(0x8c7a6b), 64),
   halos: instanced(geo.ball, new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.08, depthWrite: false }), 64),
 };
+// Brain areas: see-through, glowing brighter as they fire.
+const regions = instanced(geo.ball, new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.4, depthWrite: false }), 16);
+meshes.regions = regions;
+// Lines whose brightness varies (the brain's pathways).
+const glowLines = new THREE.LineSegments(
+  new THREE.BufferGeometry(),
+  new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.8 }),
+);
+glowLines.frustumCulled = false;
+scene.add(glowLines);
+const SYSTEM_COLOR = {
+  Vision: [0.45, 0.55, 1.0],
+  Hearing: [0.35, 0.9, 0.55],
+  Touch: [1.0, 0.65, 0.3],
+  Pain: [1.0, 0.35, 0.35],
+  Movement: [0.95, 0.85, 0.35],
+  Memory: [0.4, 0.85, 0.95],
+};
+const regionColor = new THREE.Color();
+const SKIN = new THREE.Color(0xd99e85);
+const NERVE = new THREE.Color(0xe6d99e);
+const BUTTON = new THREE.Color(0xbf2626);
+const LAMP = new THREE.Color(0xd9cc8c);
+/// A point `t` (0..1) of the way along a polyline.
+function along(route, t) {
+  const pts = route.map((p) => new THREE.Vector3(...p));
+  const lengths = pts.slice(1).map((p, i) => p.distanceTo(pts[i]));
+  let left = lengths.reduce((x, y) => x + y, 0) * t;
+  for (let i = 0; i < lengths.length; i++) {
+    if (left <= lengths[i]) return pts[i].clone().lerp(pts[i + 1], lengths[i] ? left / lengths[i] : 0);
+    left -= lengths[i];
+  }
+  return pts[pts.length - 1];
+}
+function setGlowLines(points, colors) {
+  glowLines.geometry.setAttribute("position", new THREE.Float32BufferAttribute(points, 3));
+  glowLines.geometry.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
+}
+
 const lines = new THREE.LineSegments(
   new THREE.BufferGeometry(),
   new THREE.LineBasicMaterial({ color: 0x9fb8ff, transparent: true, opacity: 0.35 }),
@@ -217,6 +256,7 @@ function draw(frame) {
   const sc = frame.scene;
   for (const mesh of Object.values(meshes)) mesh.count = 0;
   setLines([]);
+  setGlowLines([], []);
   scene.background = new THREE.Color(BACKDROP[frame.scale]);
   scene.fog = new THREE.Fog(BACKDROP[frame.scale], camera.position.length(), camera.position.length() + extent(frame) * 4);
   if (frame.scale === "Microbes") {
@@ -292,6 +332,52 @@ function draw(frame) {
     finish(meshes.balls, n);
     setLines(sc.links);
     showBox([sc.half, sc.half, sc.half]);
+  } else if (frame.scale === "Brain") {
+    sc.areas.forEach((a, i) => {
+      const level = Math.min(4, Math.max(0, Math.round((a.rate - a.rest) / 15))) / 4;
+      const [cr, cg, cb] = SYSTEM_COLOR[a.system];
+      const k = 0.5 + 0.5 * level;
+      regionColor.setRGB(cr * k, cg * k, cb * k, THREE.SRGBColorSpace);
+      put(regions, i, v.set(...a.centre), q.identity(), s.set(...a.half), regionColor);
+    });
+    finish(regions, sc.areas.length);
+    const c = sc.cells;
+    let balls = 0;
+    for (let i = 0; i < c.length; i += 5) {
+      const firing = c[i + 4];
+      ball(meshes.balls, balls++, c[i], c[i + 1], c[i + 2], firing ? 0.16 : 0.09, firing ? COLORS.firing : COLORS.excitatory);
+    }
+    sc.sources.forEach((src, i) => {
+      const lit = src.active ? COLORS.firing : LAMP;
+      if (i === 1 || i === 3) put(meshes.crystals, i === 1 ? 0 : 1, v.set(...src.at), q.identity(), s.setScalar(i === 1 ? 0.8 : 0.35), lit);
+      else ball(meshes.balls, balls++, ...src.at, i === 0 ? 0.8 : 0.35, lit);
+    });
+    finish(meshes.crystals, 2);
+    for (const sig of sc.signals) {
+      if (sig.progress >= 1) continue;
+      const at = along(sig.route, sig.progress);
+      ball(meshes.balls, balls++, at.x, at.y, at.z, 0.3, sig.slow ? COLORS.repellent : COLORS.firing);
+    }
+    finish(meshes.balls, balls);
+    put(meshes.rocks, 0, v.set(...sc.ear), q.identity(), s.setScalar(0.8), SKIN);
+    put(meshes.rocks, 1, v.set(...sc.hand), q.identity(), s.set(1.7, 0.7, 2.3), SKIN);
+    finish(meshes.rocks, 2);
+    let rods = 0;
+    a2.set(...sc.button).y -= 0.25;
+    b2.set(...sc.button).y += 0.25;
+    rod(meshes.rods, rods++, a2, b2, 1.0, sc.pressed ? COLORS.firing : BUTTON);
+    rod(meshes.rods, rods++, a2.set(...sc.spine[0]), b2.set(...sc.spine[1]), 0.5, NERVE);
+    finish(meshes.rods, rods);
+    // Pathways, brighter the more spikes they carry; nerves from the senses.
+    const points = [];
+    const colors = [];
+    for (const [from, to, rate] of sc.pathways) {
+      const k = Math.min(0.9, 0.15 + rate / 60);
+      points.push(...sc.areas[from].centre, ...sc.areas[to].centre);
+      colors.push(k, k * 0.95, k * 0.75, k, k * 0.95, k * 0.75);
+    }
+    setGlowLines(points, colors);
+    showBox(null);
   } else if (frame.scale === "Axon") {
     // The fibre is drawn thicker than life; colour shows the membrane voltage.
     const r = Math.max(sc.diameter_mm / 2, sc.length_mm * 0.015);
@@ -369,6 +455,8 @@ function extent(frame) {
       return sc.half;
     case "Axon":
       return sc.length_mm / 2;
+    case "Brain":
+      return 8;
     default:
       return sc.half_a;
   }
@@ -376,12 +464,16 @@ function extent(frame) {
 
 function frameCamera(frame) {
   const r = extent(frame) * 3.4;
-  const pitch = frame.scale === "Dna" ? 0.1 : 0.4;
-  camera.position.set(Math.sin(0.6) * Math.cos(pitch) * r, Math.sin(pitch) * r, Math.cos(0.6) * Math.cos(pitch) * r);
+  const brain = frame.scale === "Brain";
+  // The brain is seen from the left (the modelled half), a little in front.
+  const pitch = frame.scale === "Dna" ? 0.1 : brain ? 0.2 : 0.4;
+  const yaw = brain ? -1.15 : 0.6;
+  const focus = brain ? new THREE.Vector3(-1, -2.5, 0.5) : new THREE.Vector3();
+  camera.position.set(Math.sin(yaw) * Math.cos(pitch) * r, Math.sin(pitch) * r, Math.cos(yaw) * Math.cos(pitch) * r).add(focus);
   camera.near = r / 500;
   camera.far = r * 20;
   camera.updateProjectionMatrix();
-  controls.target.set(0, 0, 0);
+  controls.target.copy(focus);
   controls.update();
 }
 
@@ -645,6 +737,42 @@ function buildControls() {
     );
     // Re-start from a preset when the fibre kind flips.
     c.querySelector("input[type=checkbox]")?.addEventListener("change", () => fibre(env.axon.myelinated));
+  } else if (scale === "Brain") {
+    const b = ["brain"];
+    const senses = [
+      ["light", "Light", 0],
+      ["sound", "Sound", 1],
+      ["touch", "Touch", 2],
+      ["pain", "Pinprick", 3],
+    ];
+    c.append(
+      heading("Person"),
+      choice("State", [...b, "state"], [["Awake", "Awake, eyes open"], ["EyesClosed", "Awake, eyes closed"], ["Asleep", "Deep sleep"]]),
+      checkbox("Press the button when something happens", [...b, "respond"]),
+      heading("Stimuli"),
+    );
+    for (const [key, label, code] of senses) {
+      const now = el("button", { textContent: "Now", title: "Present it once, now" });
+      now.addEventListener("click", () => sim.trigger(code));
+      const pattern = choice(label, [...b, key, "pattern"], [["Off", "Off"], ["Repeat", "Repeat"], ["Steady", "Steady"]], buildControls);
+      pattern.append(now);
+      c.append(pattern);
+      const st = env.brain[key];
+      if (st.pattern !== "Off") c.append(slider("Strength", [...b, key, "strength"], 0, 2, { step: 0.05 }));
+      if (st.pattern === "Repeat") {
+        c.append(
+          slider("Every", [...b, key, "every_s"], 0.2, 10, { unit: " s", step: 0.1 }),
+          slider("Lasting", [...b, key, "duration_ms"], 5, 1000, { unit: " ms", log: true }),
+        );
+      }
+    }
+    c.append(
+      heading("Model"),
+      slider("Time per second", [...b, "time_scale"], 0.005, 1, { unit: " s", log: true }),
+      slider("Cells per area", [...b, "cells_per_area"], 5, 80, { int: true }),
+      slider("Background noise", [...b, "noise"], 0, 10, { step: 0.1 }),
+      small("The left half of a brain: it feels the right hand and moves it. Each area is a small population of spiking neurons, and signals take real times to travel. Hover over anything to see what it is doing."),
+    );
   } else if (scale === "Enzymes") {
     const z = ["enzymes"];
     const st = current.scene.stats ?? {};
@@ -829,7 +957,7 @@ function changedScale() {
   history.length = 0;
   selected = null;
   for (const button of $("worlds").children) button.classList.toggle("on", button.dataset.scale === current.scale);
-  $("run-for").value = { Microbes: "10", Dna: "10", Atoms: "1e-12", Reactions: "1", Neurons: "0.1", Enzymes: "0.01", Axon: "0.01" }[current.scale];
+  $("run-for").value = { Microbes: "10", Dna: "10", Atoms: "1e-12", Reactions: "1", Neurons: "0.1", Enzymes: "0.01", Axon: "0.01", Brain: "0.5" }[current.scale];
   buildControls();
   frameCamera(current);
 }
@@ -871,6 +999,7 @@ window.addEventListener("keydown", (e) => {
     5: () => showScale(4),
     6: () => showScale(5),
     7: () => showScale(6),
+    8: () => showScale(7),
   };
   const action = actions[e.key];
   if (action) {
@@ -943,6 +1072,27 @@ function readings(frame) {
         charts: [["Conduction speed", st.velocity ?? 0, " m/s"], ["Voltage at the middle", st.middle_mv, " mV"]],
         note: "Blue: resting membrane. Yellow-white: firing. Myelinated impulses jump from node to node. Hodgkin–Huxley (1952) membrane; speeds compare with Hursh (1939).",
       };
+    case "Brain": {
+      const ms = (x) => (x == null ? "—" : `${x.toFixed(0)} ms`);
+      const area = (short) => frame.scene.areas.find((a) => a.short === short);
+      return {
+        rows: [
+          ["State", st.state],
+          ["Button presses", st.presses],
+          ["Last reaction time", ms(st.last_rt_ms)],
+          ["Average", ms(st.mean_rt_ms)],
+          ...(st.false_starts ? [["False starts", st.false_starts]] : []),
+          ...(st.last_stimulus ? [["Last stimulus", `${st.last_stimulus[0]} ${st.last_stimulus[1].toFixed(0)} ms ago`]] : []),
+          ...["V1", "A1", "S1", "Insula", "M1"].map((s) => [`${s} answered`, ms(area(s).latency_ms)]),
+          ["Strongest EEG rhythm", st.eeg_peak_hz == null ? "—" : `${st.eeg_peak_hz.toFixed(1)} Hz`],
+        ],
+        charts: [
+          ["EEG, last 2 s", frame.scene.eeg[frame.scene.eeg.length - 1] ?? 0, "", frame.scene.eeg],
+          ["Reaction time", st.last_rt_ms ?? 0, " ms"],
+        ],
+        note: "Areas glow as they fire above their resting rate; dots are model neurons (white: firing). Real people answer a sound in about 150 ms and a light in about 190 ms.",
+      };
+    }
     case "Enzymes":
       return {
         rows: [
@@ -1006,9 +1156,9 @@ function inspect(frame) {
   const charts = $("charts");
   while (charts.children.length < r.charts.length * 2) charts.append(el("div", { className: "small" }), el("canvas", { className: "chart", width: 280, height: 56 }));
   while (charts.children.length > r.charts.length * 2) charts.lastChild.remove();
-  r.charts.forEach(([label, value, unit], i) => {
-    charts.children[i * 2].textContent = `${label}: ${format(value)}${unit}`;
-    sparkline(charts.children[i * 2 + 1], history.map((h) => h.v[i]));
+  r.charts.forEach(([label, value, unit, series], i) => {
+    charts.children[i * 2].textContent = series ? label : `${label}: ${format(value)}${unit}`;
+    sparkline(charts.children[i * 2 + 1], series ?? history.map((h) => h.v[i]));
   });
   $("note").textContent = r.note;
   const status = frame.queued ? ` · running ${frame.queued} steps` : frame.limited ? " · computer at its limit" : "";
@@ -1039,6 +1189,132 @@ function sparkline(chart, values) {
 }
 
 // ---------------------------------------------------------------------------
+// Hover explanations (the words come from src/sim/explain.rs)
+// ---------------------------------------------------------------------------
+
+/// Things that can be pointed at in a frame: [kind, index, x, y, z, rx, ry, rz].
+/// Kinds match `Target::from_code`.
+function pickables(frame) {
+  const sc = frame.scene;
+  const out = [];
+  const add = (kind, i, x, y, z, rx, ry = rx, rz = rx) => out.push([kind, i, x, y, z, rx, ry, rz]);
+  const props = (list) =>
+    list.forEach((p, i) => add(1, i, ...p.position, p.kind === "Obstacle" ? p.radius : p.kind === "PinnedAtom" ? 1.4 : 4));
+  switch (frame.scale) {
+    case "Microbes":
+      for (let i = 0; i < sc.cells.length; i += 8) add(0, i / 8, sc.cells[i], sc.cells[i + 1], sc.cells[i + 2], 1.2);
+      props(env.microbes.props);
+      break;
+    case "Dna":
+      for (let i = 0; i * 7 < sc.pairs.length; i++) {
+        const o = i * 7;
+        for (const k of [0, 3]) add(2, i, sc.pairs[o + k], sc.pairs[o + k + 1], sc.pairs[o + k + 2], 0.35);
+        add(2, i, (sc.pairs[o] + sc.pairs[o + 3]) / 2, (sc.pairs[o + 1] + sc.pairs[o + 4]) / 2, (sc.pairs[o + 2] + sc.pairs[o + 5]) / 2, 0.35);
+      }
+      break;
+    case "Atoms":
+      for (let i = 0; i < sc.positions.length; i += 3) add(3, i / 3, sc.positions[i], sc.positions[i + 1], sc.positions[i + 2], sc.sigma_a * 0.36);
+      break;
+    case "Reactions":
+      for (let i = 0; i < sc.molecules.length; i += 8) add(4, i / 8, sc.molecules[i + 1], sc.molecules[i + 2], sc.molecules[i + 3], 1.2 * MOLECULE_ZOOM);
+      break;
+    case "Neurons":
+      for (let i = 0; i < sc.cells.length; i += 6) add(5, i / 6, sc.cells[i], sc.cells[i + 1], sc.cells[i + 2], 8);
+      break;
+    case "Enzymes": {
+      const big = Math.max(3, sc.half * 0.035);
+      const tiny = Math.max(0.8, sc.half * 0.012);
+      for (let i = 0; i < sc.enzymes.length; i += 4) add(6, i / 4, sc.enzymes[i], sc.enzymes[i + 1], sc.enzymes[i + 2], big);
+      for (let i = 0; i < sc.molecules.length; i += 4) add(7, i / 4, sc.molecules[i], sc.molecules[i + 1], sc.molecules[i + 2], tiny * 1.5);
+      break;
+    }
+    case "Axon": {
+      const every = sc.myelinated ? 1 : Math.ceil(sc.stats.compartments / 400);
+      const r = Math.max(sc.diameter_mm / 2, sc.length_mm * 0.015) * 1.2;
+      for (let i = 0; i < sc.parts.length; i += 4) add(8, (i / 4) * every, sc.parts[i], 0, 0, Math.max(r, sc.parts[i + 1] / 2), r, r);
+      break;
+    }
+    case "Brain":
+      sc.areas.forEach((a, i) => add(9, i, ...a.centre, ...a.half));
+      for (let i = 0; i < sc.cells.length; i += 5) add(10, i / 5, sc.cells[i], sc.cells[i + 1], sc.cells[i + 2], 0.15);
+      sc.sources.forEach((src, i) => add(11, i, ...src.at, i < 2 ? 0.9 : 0.45));
+      add(11, 1, ...sc.ear, 0.9);
+      add(11, 2, ...sc.hand, 1.7, 0.7, 2.3);
+      add(12, 0, ...sc.button, 1.0, 0.4, 1.0);
+      for (let t = 0; t <= 1; t += 0.1) {
+        const p = new THREE.Vector3(...sc.spine[0]).lerp(new THREE.Vector3(...sc.spine[1]), t);
+        add(13, 0, p.x, p.y, p.z, 0.6);
+      }
+      break;
+  }
+  return out;
+}
+
+const raycaster = new THREE.Raycaster();
+const pointer = new THREE.Vector2();
+const lo = new THREE.Vector3();
+const ld = new THREE.Vector3();
+let hoverAt = null;
+canvas.addEventListener("pointermove", (e) => (hoverAt = e.buttons ? null : [e.clientX, e.clientY]));
+canvas.addEventListener("pointerleave", () => (hoverAt = null));
+canvas.addEventListener("pointerdown", () => (hoverAt = null));
+
+/// The kind and index under the pointer. See-through brain areas give way to
+/// anything inside them the ray touches.
+function pick(frame, x, y) {
+  const rect = canvas.getBoundingClientRect();
+  pointer.set(((x - rect.left) / rect.width) * 2 - 1, -((y - rect.top) / rect.height) * 2 + 1);
+  raycaster.setFromCamera(pointer, camera);
+  const { origin, direction } = raycaster.ray;
+  let best = null;
+  for (const [kind, i, px, py, pz, rx, ry, rz] of pickables(frame)) {
+    // Squash space so the ellipsoid becomes a unit sphere.
+    lo.set((origin.x - px) / rx, (origin.y - py) / ry, (origin.z - pz) / rz);
+    ld.set(direction.x / rx, direction.y / ry, direction.z / rz);
+    const a = ld.dot(ld);
+    const b = lo.dot(ld);
+    const c = lo.dot(lo) - 1;
+    const disc = b * b - a * c;
+    if (disc < 0) continue;
+    let t = (-b - Math.sqrt(disc)) / a;
+    if (t <= 0) t = (-b + Math.sqrt(disc)) / a;
+    if (t <= 0) continue;
+    const area = kind === 9;
+    if (!best || (best.area && !area) || (best.area === area && t < best.t)) best = { kind, i, t, area };
+  }
+  return best;
+}
+
+let lastHover = 0;
+function hover(frame) {
+  const box = $("hover");
+  if (!hoverAt || document.querySelector("dialog[open]")) {
+    box.hidden = true;
+    return;
+  }
+  const now = performance.now();
+  if (now - lastHover < 100) return;
+  lastHover = now;
+  const hit = pick(frame, ...hoverAt);
+  const e = hit && sim.explain(hit.kind, hit.i);
+  if (!e) {
+    box.hidden = true;
+    return;
+  }
+  box.replaceChildren(
+    el("b", { textContent: e.title }),
+    el("ul", {}, ...e.now.map((line) => el("li", { textContent: line }))),
+    ...(e.about ? [el("p", { textContent: e.about })] : []),
+  );
+  box.hidden = false;
+  const [x, y] = hoverAt;
+  const w = box.offsetWidth;
+  const h = box.offsetHeight;
+  box.style.left = `${x + 18 + w > innerWidth - 8 ? x - w - 18 : x + 18}px`;
+  box.style.top = `${Math.min(y + 18, innerHeight - h - 8)}px`;
+}
+
+// ---------------------------------------------------------------------------
 // Main loop
 // ---------------------------------------------------------------------------
 
@@ -1055,6 +1331,7 @@ renderer.setAnimationLoop(() => {
   current = sim.frame();
   draw(current);
   inspect(current);
+  hover(current);
   controls.update();
   renderer.render(scene, camera);
 });

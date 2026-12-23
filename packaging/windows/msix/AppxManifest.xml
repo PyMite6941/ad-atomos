@@ -14,7 +14,7 @@
     <DisplayName>Ad Atomos</DisplayName>
     <PublisherDisplayName>{PUBLISHER_DISPLAY_NAME}</PublisherDisplayName>
     <Logo>Assets\StoreLogo.png</Logo>
-    <Description>Seven microscopic worlds to set up and watch: microbes, DNA, atoms, reactions, neurons, enzymes and nerve fibres.</Description>
+    <Description>Eight microscopic worlds to set up and watch: microbes, DNA, atoms, reactions, neurons, enzymes, nerve fibres and a working brain.</Description>
   </Properties>
 
   <Dependencies>
@@ -29,7 +29,7 @@
     <Application Id="AdAtomos" Executable="ad-atomos.exe" EntryPoint="Windows.FullTrustApplication">
       <uap:VisualElements
         DisplayName="Ad Atomos"
-        Description="Seven microscopic worlds to set up and watch."
+        Description="Eight microscopic worlds to set up and watch."
         BackgroundColor="#081E26"
         Square150x150Logo="Assets\Square150x150Logo.png"
         Square44x44Logo="Assets\Square44x44Logo.png">

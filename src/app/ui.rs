@@ -123,6 +123,7 @@ pub fn top_bar(
             Scale::Neurons => "0.1",
             Scale::Enzymes => "0.01",
             Scale::Axon => "0.01",
+            Scale::Brain => "0.5",
             _ => "10",
         }
         .into();
@@ -147,6 +148,8 @@ pub fn top_bar(
                 ui.checkbox(&mut vs.show_trails, "trails");
                 ui.checkbox(&mut vs.show_labels, "labels");
                 ui.checkbox(&mut vs.show_box, "box");
+                ui.checkbox(&mut vs.show_explain, "explain")
+                    .on_hover_text("hover over anything to see what it is and what it is doing");
                 if world.scale == Scale::Microbes {
                     ui.checkbox(&mut vs.show_clouds, "clouds")
                         .on_hover_text("dissolved sugar (green) and repellent (red)");
@@ -239,6 +242,7 @@ pub fn environment_window(
                 Scale::Neurons => neuron_controls(ui, &mut editor.env.neurons),
                 Scale::Enzymes => enzyme_controls(ui, &mut editor.env.enzymes),
                 Scale::Axon => axon_controls(ui, &mut editor.env.axon),
+                Scale::Brain => brain_controls(ui, &mut editor.env.brain, &mut world.0),
             }
             if !PropKind::for_scale(scale).is_empty() {
                 ui.separator();
@@ -559,6 +563,62 @@ fn axon_controls(ui: &mut egui::Ui, x: &mut AxonEnv) {
     small(
         ui,
         "Temperature, stimulus and speed change the running fibre; anything else builds a new one. The fibre is drawn thicker than life; colour shows the membrane voltage.",
+    );
+}
+
+fn brain_controls(ui: &mut egui::Ui, b: &mut BrainEnv, world: &mut World) {
+    heading(ui, "Person");
+    egui::ComboBox::from_id_salt("brain_state")
+        .selected_text(b.state.label())
+        .show_ui(ui, |ui| {
+            for s in BrainState::ALL {
+                ui.selectable_value(&mut b.state, s, s.label());
+            }
+        });
+    ui.checkbox(&mut b.respond, "Press the button when something happens")
+        .on_hover_text("A simple reaction-time task. Untick it to just watch.");
+    heading(ui, "Stimuli");
+    for sense in Sense::ALL {
+        let s = b.stimulus_mut(sense);
+        ui.horizontal(|ui| {
+            ui.add_sized([58.0, 18.0], egui::Label::new(sense.label()));
+            ui.selectable_value(&mut s.pattern, Pattern::Off, "Off");
+            ui.selectable_value(&mut s.pattern, Pattern::Repeat, "Repeat");
+            ui.selectable_value(&mut s.pattern, Pattern::Steady, "Steady");
+            if ui
+                .button("Now")
+                .on_hover_text(format!("Present {} once, now.", sense.organ()))
+                .clicked()
+            {
+                world.brain.trigger(sense);
+            }
+        });
+        if s.pattern != Pattern::Off {
+            rows(ui, &format!("stimulus_{}", sense as usize), |ui| {
+                slider(ui, "    Strength", &mut s.strength, 0.0..=2.0, "");
+                if s.pattern == Pattern::Repeat {
+                    slider(ui, "    Every", &mut s.every_s, 0.2..=10.0, " s");
+                    slider(ui, "    Lasting", &mut s.duration_ms, 5.0..=1000.0, " ms");
+                }
+            });
+        }
+    }
+    heading(ui, "Model");
+    rows(ui, "brain_model", |ui| {
+        ui.label("Time per second");
+        ui.add(
+            egui::Slider::new(&mut b.time_scale, 0.005..=1.0)
+                .logarithmic(true)
+                .suffix(" s"),
+        )
+        .on_hover_text("Brain seconds per second of watching, at 1× speed.");
+        ui.end_row();
+        slider(ui, "Cells per area", &mut b.cells_per_area, 5..=80, "");
+        slider(ui, "Background noise", &mut b.noise, 0.0..=10.0, "");
+    });
+    small(
+        ui,
+        "The left half of a brain: it feels the right hand and moves it. Each area is a small population of spiking neurons; signals take real times to travel. Cells and noise build a new brain; everything else changes it as it runs.",
     );
 }
 
@@ -902,6 +962,10 @@ fn readings(w: &World) -> [f64; 2] {
             ]
         }
         Scale::Axon => [w.axon.velocity_m_s.unwrap_or(0.0), w.axon.middle_mv()],
+        Scale::Brain => [
+            w.brain.reactions_ms.back().copied().unwrap_or(0.0),
+            w.brain.activity(ad_atomos::sim::brain::Area::V1).rate_hz,
+        ],
         Scale::Enzymes => [
             w.enzymes.rate(),
             w.enzymes.molar(ad_atomos::sim::enzymes::Small::Substrate) * 1e6,
@@ -1021,6 +1085,42 @@ pub fn inspector(
                 sparkline(ui, "Firing rate", &chart(0), "Hz");
                 sparkline(ui, "Cell 1 membrane potential", &chart(1), "mV");
                 small(ui, "Blue: excitatory cells. Pink: inhibitory. White: firing now.");
+            }
+            Scale::Brain => {
+                use ad_atomos::sim::brain::Area;
+                let b = &world.brain;
+                let env = &world.env().brain;
+                rows(ui, "read_brain", |ui| {
+                    row(ui, "State", env.state.label().to_string());
+                    row(ui, "Button presses", b.presses.to_string());
+                    let ms = |x: Option<f64>| x.map_or("—".into(), |v| format!("{v:.0} ms"));
+                    row(ui, "Last reaction time", ms(b.reactions_ms.back().copied()));
+                    row(ui, "Average", ms(b.mean_reaction_ms()));
+                    if b.false_starts > 0 {
+                        row(ui, "False starts", b.false_starts.to_string());
+                    }
+                    if let Some((sense, at)) = b.last_stimulus {
+                        row(
+                            ui,
+                            "Last stimulus",
+                            format!("{} {:.0} ms ago", sense.label(), (b.elapsed_s - at) * 1e3),
+                        );
+                    }
+                    for area in [Area::V1, Area::A1, Area::S1, Area::Insula, Area::M1] {
+                        let a = b.activity(area);
+                        let latency = a.latency_ms.map_or("—".into(), |v| format!("{v:.0} ms"));
+                        row(ui, &format!("{} answered", area.info().short), latency);
+                    }
+                    let peak = b.eeg_peak_hz(2.0).map_or("—".into(), |f| format!("{f:.1} Hz"));
+                    row(ui, "Strongest EEG rhythm", peak);
+                });
+                let eeg: Vec<f64> = b.eeg.iter().rev().take(2000).step_by(5).rev().copied().collect();
+                sparkline(ui, "EEG, last 2 s", &eeg, "");
+                sparkline(ui, "Reaction time", &chart(0), "ms");
+                small(
+                    ui,
+                    "Areas glow as they fire above their resting rate; dots are model neurons (white: firing). Hover over anything to see what it is doing.",
+                );
             }
             Scale::Axon => {
                 let x = &world.axon;
@@ -1354,16 +1454,17 @@ pub fn help_window(
         .default_pos([480.0, 120.0])
         .default_width(460.0)
         .show(&ctx, |ui| {
-            heading(ui, "Seven worlds");
+            heading(ui, "Eight worlds");
             ui.label(format!(
-                "Press {}, {}, {}, {}, {}, {} and {} for microbes, DNA, atoms, reactions, neurons, enzymes and axons. Each is its own model with its own clock.",
+                "Press {}, {}, {}, {}, {}, {}, {} and {} for microbes, DNA, atoms, reactions, neurons, enzymes, axons and the brain. Each is its own model with its own clock. Hover over anything to see what it is and what it is doing.",
                 k(Action::ShowMicrobes),
                 k(Action::ShowDna),
                 k(Action::ShowAtoms),
                 k(Action::ShowReactions),
                 k(Action::ShowNeurons),
                 k(Action::ShowEnzymes),
-                k(Action::ShowAxon)
+                k(Action::ShowAxon),
+                k(Action::ShowBrain)
             ));
             heading(ui, "Set up an environment");
             ui.label("Use the Environment window: start from a preset, change anything, then Save. Drop a saved file on the window to open it.");

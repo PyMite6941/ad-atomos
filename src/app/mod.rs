@@ -13,6 +13,7 @@
 //!   shot     — `--screenshot` command-line mode for visual checks
 
 mod builder;
+mod hover;
 mod icon;
 mod micro;
 mod retro;
@@ -44,6 +45,8 @@ pub struct ViewState {
     pub show_box: bool,
     /// Dissolved sugar and repellent (microbes).
     pub show_clouds: bool,
+    /// Explain whatever the pointer is over.
+    pub show_explain: bool,
     pub show_help: bool,
     /// Set when the camera should jump to a sensible place.
     pub reframe: bool,
@@ -56,6 +59,7 @@ impl Default for ViewState {
             show_labels: true,
             show_box: true,
             show_clouds: true,
+            show_explain: true,
             show_help: false,
             reframe: true,
         }
@@ -152,6 +156,7 @@ pub fn unit_m(scale: Scale) -> f64 {
         Scale::Dna | Scale::Enzymes => NANOMETRE,
         Scale::Atoms | Scale::Reactions => ANGSTROM,
         Scale::Axon => 1e-3,
+        Scale::Brain => 1e-2,
     }
 }
 
@@ -221,6 +226,7 @@ pub fn run() {
             ui::help_window,
             ui::tutorial_window,
             micro::draw_labels,
+            hover::hover,
         )
             .chain(),
     );
@@ -282,6 +288,7 @@ pub fn extent(world: &World) -> f32 {
         Scale::Neurons => world.env().neurons.half_size_um as f32,
         Scale::Enzymes => (world.enzymes.half_m() / NANOMETRE) as f32,
         Scale::Axon => (world.axon.length_m() * 1e3 / 2.0) as f32,
+        Scale::Brain => 8.0,
     }
 }
 
@@ -299,6 +306,13 @@ fn frame_camera(
     c.target_radius = extent(&world) * 3.4;
     c.target_pitch = if world.scale == Scale::Dna { 0.1 } else { 0.4 };
     c.target_yaw = 0.6;
+    if world.scale == Scale::Brain {
+        // From the left and a little in front: the modelled half faces the camera,
+        // with the spinal cord and hand below.
+        c.target_focus = Vec3::new(-1.0, -2.5, 0.5);
+        c.target_yaw = -1.15;
+        c.target_pitch = 0.2;
+    }
     c.force_update = true;
 }
 

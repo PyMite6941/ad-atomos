@@ -244,11 +244,17 @@ pub enum Look {
     Blocker,
     /// Membrane voltage in 8 steps from −80 mV (0) to +40 mV (7).
     Voltage(u8),
+    /// A brain area: (system, activity level 0..=4). See-through.
+    Region(u8, u8),
+    Eye,
+    Skin,
+    Nerve,
+    Button,
     Selected,
 }
 
 impl Look {
-    const ALL: [Look; 42] = [
+    const ALL: [Look; 76] = [
         Look::Cell,
         Look::CellTumbling,
         Look::Base(b'A'),
@@ -290,6 +296,40 @@ impl Look {
         Look::Voltage(5),
         Look::Voltage(6),
         Look::Voltage(7),
+        Look::Region(0, 0),
+        Look::Region(0, 1),
+        Look::Region(0, 2),
+        Look::Region(0, 3),
+        Look::Region(0, 4),
+        Look::Region(1, 0),
+        Look::Region(1, 1),
+        Look::Region(1, 2),
+        Look::Region(1, 3),
+        Look::Region(1, 4),
+        Look::Region(2, 0),
+        Look::Region(2, 1),
+        Look::Region(2, 2),
+        Look::Region(2, 3),
+        Look::Region(2, 4),
+        Look::Region(3, 0),
+        Look::Region(3, 1),
+        Look::Region(3, 2),
+        Look::Region(3, 3),
+        Look::Region(3, 4),
+        Look::Region(4, 0),
+        Look::Region(4, 1),
+        Look::Region(4, 2),
+        Look::Region(4, 3),
+        Look::Region(4, 4),
+        Look::Region(5, 0),
+        Look::Region(5, 1),
+        Look::Region(5, 2),
+        Look::Region(5, 3),
+        Look::Region(5, 4),
+        Look::Eye,
+        Look::Skin,
+        Look::Nerve,
+        Look::Button,
         Look::Selected,
     ];
 
@@ -333,6 +373,24 @@ impl Look {
                 let t = k.min(7) as f32 / 7.0;
                 Color::srgb(0.20 + 0.80 * t, 0.30 + 0.70 * t * t, 0.75 - 0.35 * t)
             }
+            Look::Region(system, level) => {
+                // Vision, hearing, touch, pain, movement, memory.
+                let [r, g, b] = match system {
+                    0 => [0.45, 0.55, 1.0],
+                    1 => [0.35, 0.90, 0.55],
+                    2 => [1.0, 0.65, 0.30],
+                    3 => [1.0, 0.35, 0.35],
+                    4 => [0.95, 0.85, 0.35],
+                    _ => [0.40, 0.85, 0.95],
+                };
+                let l = f32::from(level.min(4)) / 4.0;
+                let k = 0.5 + 0.5 * l;
+                Color::srgba(r * k, g * k, b * k, 0.3 + 0.35 * l)
+            }
+            Look::Eye => Color::srgb(0.92, 0.92, 0.88),
+            Look::Skin => Color::srgb(0.85, 0.62, 0.52),
+            Look::Nerve => Color::srgb(0.90, 0.85, 0.62),
+            Look::Button => Color::srgb(0.75, 0.15, 0.15),
             Look::Selected => Color::srgb(1.0, 0.95, 0.25),
         }
     }
@@ -369,7 +427,10 @@ pub fn setup(
     let looks = Look::ALL
         .into_iter()
         .map(|look| {
-            let halo = matches!(look, Look::FoodHalo | Look::RepellentHalo);
+            let halo = matches!(
+                look,
+                Look::FoodHalo | Look::RepellentHalo | Look::Region(..)
+            );
             let cloud = matches!(look, Look::SugarCloud | Look::RepellentCloud);
             let glows = halo
                 || cloud

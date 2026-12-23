@@ -3,12 +3,12 @@
 **Name:** Ad Atomos
 
 **Short description** (shown in search results):
-Seven microscopic worlds to set up and watch, from atoms to nerve fibres, each a real scientific model.
+Eight microscopic worlds to set up and watch, from atoms to a working brain, each a real scientific model.
 
 **Description:**
 
 Ad Atomos is a microscopic simulation workbench. Set up an experiment, change anything
-while it runs, and watch what happens, in seven worlds:
+while it runs, and watch what happens, in eight worlds:
 
 • Microbes: bacteria swim, sense sugar diffusing through the water, eat, grow, divide,
   and die when it's too hot.
@@ -23,26 +23,30 @@ while it runs, and watch what happens, in seven worlds:
 • Enzymes: real enzymes such as acetylcholinesterase working molecule by molecule,
   with inhibitors that slow them down.
 • Axon: nerve impulses racing along bare and myelinated fibres.
+• Brain: sixteen real brain areas made of spiking neurons. Flash a light, play a
+  sound or tap a fingertip and watch the signal travel to a button press, close the
+  eyes to see alpha waves, or fall asleep.
 
 Every model uses measured numbers from the scientific literature and is checked
 against published experiments, so what you see is close to what really happens. All
 sources and assumptions are documented.
 
-A guided tour shows you around. Start from 35 ready-made experiments, build
+A guided tour shows you around. Start from 43 ready-made experiments, build
 your own with sugar crystals and obstacles, read live measurements and charts in the
-Inspector, and save environments to share. The look is low-poly and flat-shaded, like
+Inspector, point at anything to see what it is doing, and save environments to share. The look is low-poly and flat-shaded, like
 classic 1990s 3D games.
 
 Free, with no ads, no accounts and no data collection. Works offline.
 
-**What's new in this version:** First release: seven worlds, a guided tour, and 35
-ready-made experiments.
+**What's new in this version:** A new Brain world, hover explanations for
+everything in view, and eight new experiments.
 
 **Features** (one per line):
-Seven simulation worlds: microbes, DNA, atoms, reactions, neurons, enzymes and nerve fibres
+Eight simulation worlds: microbes, DNA, atoms, reactions, neurons, enzymes, nerve fibres and a brain
 Models checked against published measurements, with sources documented
 Change any setting while the simulation runs
-35 ready-made experiments to start from
+43 ready-made experiments to start from
+Hover over anything to see what it is and what it is doing
 Build environments by placing and dragging objects
 Live measurements and charts
 Save and share environments as files

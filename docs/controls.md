@@ -21,7 +21,7 @@ Hold `Shift` for fine movement or `Alt` for fast.
 
 | Key | Does |
 |---|---|
-| `1` … `7` | microbes, DNA, atoms, reactions, neurons, enzymes, axon |
+| `1` … `8` | microbes, DNA, atoms, reactions, neurons, enzymes, axon, brain |
 | `Space` | pause or run |
 | `,` `.` | slower, faster |
 | `R` | restart this world |
@@ -37,5 +37,11 @@ Hold `Shift` for fine movement or `Alt` for fast.
 | `F1` `F10` | help, settings |
 
 On a Mac, `Cmd` works in place of `Ctrl`.
+
+## Explanations
+
+Hold the pointer still over anything in the view (a cell, an atom, a brain area, the
+hand) and a box says what it is and what it is doing now. Turn this off with
+**explain** in the top bar. It hides while you drag.
 
 **Run for** in the top bar runs an exact amount of simulated time, even while paused.

@@ -2,9 +2,11 @@
 //!
 //!   ad-atomos --screenshot out.png [--view microbes|dna|atoms] [--preset NAME]
 //!             [--frames 120] [--warp 10] [--build ID] [--settings] [--help-window]
+//!             [--hover X,Y]
 //!
 //! Waits `frames` frames (so the simulation runs), saves the window to `out.png`,
-//! then exits. The exit code is 1 if no picture was written.
+//! then exits. The exit code is 1 if no picture was written. `--hover` puts a
+//! pretend pointer at window position X,Y, to show its hover explanation.
 
 use super::settings::Windows;
 use super::{Editor, SimWorld, ViewState, show_scale};
@@ -23,6 +25,8 @@ pub struct ShotConfig {
     build: Option<u32>,
     settings: bool,
     help: bool,
+    /// Where to pretend the pointer is.
+    pub hover: Option<Vec2>,
 }
 
 impl ShotConfig {
@@ -42,6 +46,10 @@ impl ShotConfig {
             build: get("--build").and_then(|s| s.parse().ok()),
             settings: has("--settings"),
             help: has("--help-window"),
+            hover: get("--hover").and_then(|s| {
+                let (x, y) = s.split_once(',')?;
+                Some(Vec2::new(x.trim().parse().ok()?, y.trim().parse().ok()?))
+            }),
         })
     }
 }
@@ -82,6 +90,7 @@ pub fn driver(
             Some("neurons") => Some(Scale::Neurons),
             Some("enzymes") => Some(Scale::Enzymes),
             Some("axon") => Some(Scale::Axon),
+            Some("brain") => Some(Scale::Brain),
             _ => None,
         };
         if let Some(scale) = scale {

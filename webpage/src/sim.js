@@ -30,6 +30,10 @@ export function connect(instance) {
       if (error) throw new Error(read(error));
     },
     advance: (wallSeconds, budgetMs) => x.advance(wallSeconds, budgetMs),
+    // 0 light, 1 sound, 2 touch, 3 pinprick.
+    trigger: (sense) => x.trigger(sense),
+    // What a thing is and what it is doing; codes are in src/sim/explain.rs.
+    explain: (kind, index) => JSON.parse(read(x.explain(kind, index))),
   };
 }
 
